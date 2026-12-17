@@ -103,9 +103,9 @@ export class ReservationFormComponent implements OnInit {
   private readonly rolePlural: Record<string, string> = {
     Student: 'Estudiantes',
     Teacher: 'Docentes',
-    Coordinator: 'Coordinadores',
+    Coordinator: 'Coordinadores', 
     Vicerrector: 'Vicerrectores',
-    Bienes: 'Bienes',
+    Bienes: 'Bienes', 
     Admin: 'Administradores',
   };
 

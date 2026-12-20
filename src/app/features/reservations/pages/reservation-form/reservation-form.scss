@@ -460,8 +460,6 @@ $danger: #c22b2b;
 
 // ---- resumen (mismo azul que el menú lateral) ----
 .summary {
-  position: sticky;
-  top: 16px;
   background: #fff;
   border: 1px solid $blue-line;
   border-radius: 14px;
@@ -840,9 +838,92 @@ $danger: #c22b2b;
   padding: 8px 12px;
   border-radius: 8px;
   background: $yellow-soft;
-  border-left: 4px solid $yellow;
+  border-left: 4px solid $yellow;  
   color: $text;
   font-size: 12.5px;
 
   i { color: #9a6b00; }
+}   
+
+.side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  position: sticky;
+  top: 16px;
+
+  @media (max-width: 900px) { position: static; }
+}
+
+.rules {
+  padding: 18px;
+  border: 1px solid #f5e3a8;
+  border-radius: 16px;
+  background: #fff8e1;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    color: $navy;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+
+    i { color: #a86500; }
+  }
+
+  .rules-sub { margin-top: 18px; }
+}
+
+.rules-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 10px;
+    color: #4a3300;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  i { flex: none; margin-top: 1px; color: #a86500; }
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #4a3300;
+    font-size: 13px;
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: $yellow;
+      color: $navy;
+      font-size: 11px;
+      font-weight: 800;
+    }
+  }
 }

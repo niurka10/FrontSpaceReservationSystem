@@ -18,6 +18,9 @@ interface ResourceRow {
 }
 
 const MAX_DURATION_MINUTES = 120;
+const OPEN_MINUTES = 7 * 60;
+const CLOSE_MINUTES = 16 * 60;
+const MIN_DAYS_AHEAD = 7;
 const RESOURCE_IMAGE_EXTS = ['jpg', 'png', 'webp', 'jpeg'];
 
 function toMinutes(time: string): number {
@@ -64,6 +67,14 @@ export class ReservationFormComponent implements OnInit {
     const day = String(today.getDate()).padStart(2, '0');
 
     return `${year}-${month}-${day}`;
+  }
+  
+  readonly minBookingDate = this.addDays(this.minDate, MIN_DAYS_AHEAD);
+
+  private addDays(key: string, n: number): string {
+    const [y, m, d] = key.split('-').map(Number);
+    const r = new Date(y, m - 1, d + n);
+    return `${r.getFullYear()}-${String(r.getMonth() + 1).padStart(2, '0')}-${String(r.getDate()).padStart(2, '0')}`;
   }
 
   readonly showResourcesSection = computed(() => this.resourcesOnly() || this.wantsResources());
@@ -196,7 +207,9 @@ export class ReservationFormComponent implements OnInit {
         meta: `${SPACE_TYPE_LABELS[s.type]} · cap. ${s.capacity}`,
       }));
 
-    return q ? filtered : [{ id: '', name: 'Sin espacio, solo recursos', meta: '' }, ...filtered];
+    return q || !this.resourcesOnly()
+      ? filtered
+      : [{ id: '', name: 'Sin espacio, solo recursos', meta: '' }, ...filtered];
   });
 
   selectedSpaceLabel(): string {
@@ -269,6 +282,8 @@ export class ReservationFormComponent implements OnInit {
 
     if (duration <= 0) return 'La hora fin debe ser mayor que la hora inicio.';
     if (duration > MAX_DURATION_MINUTES) return 'La reserva no puede durar más de 2 horas.';
+    if (toMinutes(startTime) < OPEN_MINUTES || toMinutes(endTime) > CLOSE_MINUTES)
+      return 'Los espacios se reservan entre las 7:00 y las 16:00.';
     return null;
   }
 
@@ -298,6 +313,13 @@ export class ReservationFormComponent implements OnInit {
     this.isEditMode.set(!!this.editingId);
     this.resourcesOnly.set(this.route.snapshot.data['resourcesOnly'] === true);
     this.applySpaceRequirement();
+    // Solo se aplica al crear (no al editar un borrador, que trae su propia fecha).
+    if (!this.editingId) {
+      const queryDate = this.route.snapshot.queryParamMap.get('date');
+      if (queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate) && queryDate >= this.minBookingDate) {
+        this.form.patchValue({ date: queryDate });
+      }
+    }
     this.loadCandidates();
 
     this.isLoadingOptions.set(true);
@@ -432,15 +454,22 @@ export class ReservationFormComponent implements OnInit {
   save(shouldSubmit: boolean): void {
     const selectedDate = this.form.controls.date.value;
 
-    if (selectedDate && selectedDate < this.minDate) {
-      this.errorMessage.set('No puedes reservar en una fecha que ya pasó.');
+    if (selectedDate && selectedDate < this.minBookingDate) {
+      this.errorMessage.set('Debes reservar con al menos 1 semana de anticipación.');
       return;
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.errorMessage.set('Completa los campos obligatorios marcados en rojo.');
       return;
     }
-    if (this.scheduleError()) {
+    const schedErr = this.scheduleError();
+    if (schedErr) {
+      this.errorMessage.set(schedErr);
+      return;
+    }
+    if (this.hasSelectionError()) {
+      this.errorMessage.set('Selecciona un espacio, al menos un recurso, o ambos.');
       return;
     }
     if (this.hasSelectionError()) {

@@ -1,14 +1,16 @@
 <ng-template #bookBtn>
-    @if (canBook()) {
-    <a routerLink="/reservations/new" class="btn-new">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva reserva
+    @if (dayState() === 'open') {
+    <a routerLink="/reservations/new" [queryParams]="{ date: selectedKey() }" class="btn-book">
+        <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+        <span>Reservar el {{ selectedShort() }}</span>
+        <i class="bi bi-arrow-right" aria-hidden="true"></i>
     </a>
     } @else {
-    <button type="button" class="btn-new is-disabled" aria-disabled="true" title="Se requiere 72 horas de anticipación"
-        (click)="$event.preventDefault()">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva reserva
-    </button>
-    <small class="book-hint">Se requiere 72 horas de anticipación.</small>
+        <button type="button" class="btn-book btn-book--alt" (click)="goToFirstAvailable()">
+            <i class="bi bi-calendar-check" aria-hidden="true"></i>
+            <span>Ir al {{ firstDayLabel() }}</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
     }
 </ng-template>
 
@@ -227,9 +229,8 @@
                         </g>
                     </svg>
 
-                    <h3 class="empty-title">Día libre</h3>
-                    <p class="empty-text">{{ hasFilters() ? 'No hay reservas con estos filtros.' : 'No hay reservas este
-                        día.' }}</p>
+                    <h3 class="empty-title">{{ emptyTitle() }}</h3>
+                    <p class="empty-text">{{ emptyText() }}</p>
                     <div class="empty-actions">
                         <ng-container [ngTemplateOutlet]="bookBtn" />
                     </div>

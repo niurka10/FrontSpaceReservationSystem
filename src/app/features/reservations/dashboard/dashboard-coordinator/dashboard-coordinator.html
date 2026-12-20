@@ -23,7 +23,6 @@
       </a>
     </div>
 
-    <!-- Foto de la universidad-->
     <div class="hero-photo" aria-hidden="true">
       @switch (s.theme) {
       @case ('amber') {
@@ -56,23 +55,20 @@
   </section>
   }
 
-  <!-- BIENVENIDA -->
+  <!-- SALUDO -->
   <section class="welcome">
     <span class="welcome-avatar" aria-hidden="true">{{ (userName() || 'U').charAt(0) }}</span>
-
     <div class="welcome-text">
       <h1>Hola, {{ userName() | titlecase }}</h1>
-      <p>Coordinador de carrera · Resumen de las solicitudes de tu carrera</p>
+      <p>
+        @if (pendingCount() > 0) {
+        Tienes <strong>{{ pendingCount() }}</strong>
+        {{ pendingCount() === 1 ? 'solicitud por revisar' : 'solicitudes por revisar' }}.
+        } @else {
+        Todo al día. No tienes solicitudes pendientes.
+        }
+      </p>
     </div>
-
-    <a routerLink="/reservations/pending-coordinator" class="welcome-pill" [class.is-clear]="pendingCount() === 0">
-      @if (pendingCount() > 0) {
-      <span class="pill-dot"></span>
-      {{ pendingCount() }} {{ pendingCount() === 1 ? 'solicitud por revisar' : 'solicitudes por revisar' }}
-      } @else {
-      <i class="bi bi-check2-circle" aria-hidden="true"></i> Todo al día
-      }
-    </a>
   </section>
 
   <!-- TARJETAS -->
@@ -88,26 +84,33 @@
     }
   </div>
 
-  <!-- PANELES -->
+  <!-- DECISIONES + PRÓXIMAS -->
   <div class="panels">
-    <section class="panel panel--todo">
+
+    <section class="panel">
       <div class="panel-head">
         <h3>Esperan tu decisión</h3>
-        <a routerLink="/reservations/pending-coordinator" class="panel-link">Ver todas</a>
+        @if (pendingCount() > pendingList().length) {
+        <a routerLink="/reservations/pending-coordinator" class="panel-link">Ver todas ({{ pendingCount() }})</a>
+        }
       </div>
 
       @if (pendingList().length > 0) {
       <ul class="todo-list">
         @for (r of pendingList(); track r.id) {
         <li>
-          <div class="todo-date">
-            <strong>{{ r.date | slice:0:10 | date:'dd':'UTC' }}</strong>
-            <span>{{ r.date | slice:0:10 | date:'MMM':'UTC' }}</span>
+          <div class="thumb">
+            @if (spacePhoto(r); as src) {
+            <img [src]="src" alt="" loading="lazy" (error)="$any($event.target).style.display = 'none'" />
+            }
+            <i class="bi bi-building" aria-hidden="true"></i>
           </div>
           <div class="todo-info">
             <span class="todo-name">{{ r.requesterName ?? 'Solicitante' }}</span>
-            <span class="todo-sub">{{ r.spaceName ?? 'Solo recursos' }} · {{ r.startTime.slice(0, 5) }}–{{
-              r.endTime.slice(0, 5) }}</span>
+            <span class="todo-sub">{{ r.spaceName ?? 'Solo recursos' }}</span>
+            <span class="todo-sub">
+              {{ r.date | slice:0:10 | date:'dd MMM':'UTC' }} · {{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }}
+            </span>
           </div>
           <a routerLink="/reservations/pending-coordinator" class="todo-btn">Revisar</a>
         </li>
@@ -122,31 +125,36 @@
       }
     </section>
 
-    <section class="panel panel--spaces">
+    <section class="panel panel--next">
       <div class="panel-head">
-        <h3>Espacios más solicitados</h3>
+        <h3>Próximas reservas</h3>
         <a routerLink="/reservations/calendar" class="panel-link">Calendario</a>
       </div>
 
-      @if (topSpaces().length > 0) {
-      <ul class="bars">
-        @for (s of topSpaces(); track s.name) {
+      @if (upcomingList().length > 0) {
+      <ul class="next-list">
+        @for (r of upcomingList(); track r.id) {
         <li>
-          <div class="bar-top"><span>{{ s.name }}</span><strong>{{ s.count }}</strong></div>
-          <div class="bar-track">
-            <div class="bar-fill" [style.width.%]="s.pct"></div>
+          <div class="todo-date">
+            <strong>{{ r.date | slice:0:10 | date:'dd':'UTC' }}</strong>
+            <span>{{ r.date | slice:0:10 | date:'MMM':'UTC' }}</span>
+          </div>
+          <div class="todo-info">
+            <span class="todo-name">{{ r.spaceName ?? 'Solo recursos' }}</span>
+            <span class="todo-sub">{{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }} · {{ r.requesterName ?? 'Solicitante' }}</span>
           </div>
         </li>
         }
       </ul>
       } @else {
-      <div class="panel-empty">
-        <i class="bi bi-bar-chart" aria-hidden="true"></i>
-        <strong>Sin datos todavía</strong>
-        <span>Aparecerán cuando haya reservas con espacio.</span>
+      <div class="panel-empty panel-empty--soft">
+        <i class="bi bi-calendar-event" aria-hidden="true"></i>
+        <strong>Sin reservas próximas</strong>
+        <span>Las aprobadas aparecerán aquí.</span>
       </div>
       }
     </section>
+
   </div>
   }
 </div>

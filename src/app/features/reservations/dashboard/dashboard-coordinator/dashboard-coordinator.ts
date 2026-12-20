@@ -9,9 +9,8 @@ interface StatCard {
     label: string;
     value: number;
     icon: string;
-    tone: 'amber' | 'blue' | 'red' | 'gray';
+    tone: 'amber' | 'blue' | 'red';
     link: string;
-    query?: Record<string, string>;
 }
 
 interface Slide {
@@ -59,39 +58,51 @@ export class DashboardCoordinatorComponent implements OnInit, OnDestroy {
         const rechazadas = row.filter(r => r.currentStatus === 'Rejected').length;
 
         return [
-            { label: 'Pendientes de mi revisión', value: pendientes, icon: 'bi-hourglass-split', tone: 'amber', link: '/reservations/pending-coordinator' },
-            { label: 'Remitidas', value: remitidas, icon: 'bi-send-check-fill', tone: 'blue', link: '/reservations/pending-coordinator' },
-            { label: 'Rechazadas', value: rechazadas, icon: 'bi-x-circle-fill', tone: 'red', link: '/reservations/pending-coordinator' },
-            { label: 'Total de mi carrera', value: row.length, icon: 'bi-collection-fill', tone: 'gray', link: '/reservations/calendar' },
+            { label: 'Por revisar', value: pendientes, icon: 'bi-hourglass-split', tone: 'amber', link: '/reservations/pending-coordinator' },
+            { label: 'En proceso o aprobadas', value: remitidas, icon: 'bi-send-check-fill', tone: 'blue', link: '/reservations/calendar' },
+            { label: 'Rechazadas', value: rechazadas, icon: 'bi-x-circle-fill', tone: 'red', link: '/reservations/calendar' },
         ];
     });
 
-    // ---------- listas ----------
-    // Las que esperan mi decisión, la más próxima primero.
+    // ---------- lista ----------
     readonly pendingList = computed(() =>
         this.reservations()
             .filter(r => r.currentStatus === 'PendingCoordinator')
             .sort((a, b) => (a.date.slice(0, 10) + a.startTime).localeCompare(b.date.slice(0, 10) + b.startTime))
-            .slice(0, 4)
+            .slice(0, 5)
     );
+
+    // Próximas reservas aprobadas de la carrera (desde hoy)
+    readonly upcomingList = computed(() => {
+        const today = todayKey();
+        return this.reservations()
+            .filter(r => r.currentStatus === 'Approved' && r.date.slice(0, 10) >= today)
+            .sort((a, b) => (a.date.slice(0, 10) + a.startTime).localeCompare(b.date.slice(0, 10) + b.startTime))
+            .slice(0, 4);
+    });
+
+    // Ruta de la foto del espacio (se activará cuando exista imageFile)
+    spacePhoto(r: Reservation): string | null {
+        // const file = (r as any).spaceImageFile;
+        // return file ? 'images/espacios/' + file : null;
+        return null;
+    }
 
     readonly pendingCount = computed(() =>
         this.reservations().filter(r => r.currentStatus === 'PendingCoordinator').length
     );
 
-    // Espacios más solicitados (con barra proporcional).
-    readonly topSpaces = computed(() => {
+    // Se usa solo para la diapositiva "Dato de tu carrera".
+    private readonly topSpace = computed(() => {
         const counts = new Map<string, number>();
         for (const r of this.reservations()) {
             if (!r.spaceName) continue;
             counts.set(r.spaceName, (counts.get(r.spaceName) ?? 0) + 1);
         }
-        const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
-        const max = sorted[0]?.[1] ?? 1;
-        return sorted.map(([name, count]) => ({ name, count, pct: Math.round((count / max) * 100) }));
+        const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+        return best ? { name: best[0], count: best[1] } : null;
     });
 
-    // La próxima reserva (aprobada o en trámite) desde hoy.
     private readonly nextReservation = computed(() => {
         const today = todayKey();
         return this.reservations()
@@ -130,7 +141,7 @@ export class DashboardCoordinatorComponent implements OnInit, OnDestroy {
             });
         }
 
-        const top = this.topSpaces()[0];
+        const top = this.topSpace();
         if (top) {
             out.push({
                 icon: 'bi-graph-up-arrow', tag: 'Dato de tu carrera',
@@ -141,10 +152,13 @@ export class DashboardCoordinatorComponent implements OnInit, OnDestroy {
         }
 
         out.push({
-            icon: 'bi-clock-history', tag: 'Recuerda',
-            title: 'Las reservas requieren 72 horas de anticipación',
-            text: 'Planifica con tiempo para que Vicerrectorado y Bienes alcancen a gestionarlas.',
-            cta: 'Nueva reserva', link: '/reservations/new', theme: 'navy',
+            icon: 'bi-calendar-check',
+            tag: 'Planificación institucional',
+            title: 'Solicita tus espacios con una semana de anticipación',
+            text: 'Recuerda revisar las solicitudes de tu carrera oportunamente para facilitar su revisión y gestión por las áreas correspondientes.',
+            cta: 'Consultar solicitudes',
+            link: '/reservations/pending-coordinator',
+            theme: 'navy',
         });
 
         return out;

@@ -357,26 +357,31 @@
 }
 
 .sheet-head {
+    position: relative;
     flex: none;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 18px 14px;
+    display: block;
+    padding: 10px 56px 14px;
+    text-align: center;
     border-bottom: 1px solid var(--line);
 }
 
 .panel-date {
     margin: 0;
     font-size: 17px;
-    font-weight: 700;
-    color: var(--text);
+    font-weight: 800;
+    color: #053a5e;
 }
 
 .panel-count {
     margin: 4px 0 0;
     font-size: 13px;
     color: var(--muted);
+}
+
+.sheet-close {
+    position: absolute;
+    top: 8px;
+    right: 14px;
 }
 
 .sheet-close {
@@ -765,6 +770,60 @@
         padding: 10px 10px 12px;
     }
 }
+
+// ---- botón principal de reservar ----
+.btn-book {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 12px 26px;
+    border: 0;
+    border-radius: 999px;
+    background: #f9bc00;
+    color: #053a5e;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(249, 188, 0, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+
+    i { font-size: 17px; }
+
+    &:hover {
+        background: #e0a800;
+        transform: translateY(-2px);
+    }
+
+    &:focus-visible {
+        outline: 3px solid rgba(5, 58, 94, 0.45);
+        outline-offset: 3px;
+    }
+
+    // Secundario: azul marino del menú
+    &--alt {
+        background: #053a5e;
+        color: #fff;
+        box-shadow: 0 8px 18px rgba(5, 58, 94, 0.25);
+
+        &:hover { background: #0a5a85; }
+    }
+}
+
+.empty-title { font-size: 19px; color: #053a5e; }
+
+.empty-text {
+    max-width: 340px;
+    margin: 0 0 16px;
+    font-size: 14.5px;
+    line-height: 1.5;
+}
+
+.sheet-foot { justify-content: center; }
 
 // ================= MOVIMIENTO REDUCIDO (SIEMPRE AL FINAL) =================
 @media (prefers-reduced-motion: reduce) {

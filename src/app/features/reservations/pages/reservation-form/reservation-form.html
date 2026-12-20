@@ -111,23 +111,35 @@
         <div class="field-row">
           <div class="field">
             <label for="date">Fecha *</label>
-            <input id="date" type="date" formControlName="date" [min]="minDate"
+            <input id="date" type="date" formControlName="date" [min]="minBookingDate"
+              [class.invalid]="form.controls.date.touched && form.controls.date.invalid"
               (change)="checkResourceAvailability()" />
+            @if (form.controls.date.touched && form.controls.date.hasError('required')) {
+            <small class="field-error">Elige una fecha.</small>
+            }
           </div>
           <div class="field">
             <label for="startTime">Hora inicio *</label>
-            <input id="startTime" type="time" formControlName="startTime" [class.invalid]="!!scheduleError()"
+            <input id="startTime" type="time" formControlName="startTime" min="07:00" max="16:00"
+              [class.invalid]="!!scheduleError() || (form.controls.startTime.touched && form.controls.startTime.invalid)"
               (change)="checkResourceAvailability()" />
+            @if (form.controls.startTime.touched && form.controls.startTime.hasError('required')) {
+            <small class="field-error">Indica la hora de inicio.</small>
+            }
           </div>
           <div class="field">
             <label for="endTime">Hora fin *</label>
-            <input id="endTime" type="time" formControlName="endTime" [class.invalid]="!!scheduleError()"
+            <input id="endTime" type="time" formControlName="endTime" min="07:00" max="16:00"
+              [class.invalid]="!!scheduleError() || (form.controls.endTime.touched && form.controls.endTime.invalid)"
               (change)="checkResourceAvailability()" />
+            @if (form.controls.endTime.touched && form.controls.endTime.hasError('required')) {
+            <small class="field-error">Indica la hora de fin.</small>
+            }
           </div>
         </div>
 
-        @if (scheduleError()) {
-        <small class="field-error">{{ scheduleError() }}</small>
+        @if (scheduleError(); as err) {
+        <small class="field-error">{{ err }}</small>
         }
 
         <div class="field">
@@ -170,12 +182,13 @@
                     [class.low]="getResourceAvailable(row.option.id, row.option.availableQuantity) > 0 && getResourceAvailable(row.option.id, row.option.availableQuantity) <= 2"
                     [class.none]="getResourceAvailable(row.option.id, row.option.availableQuantity) <= 0">
                     {{ getResourceAvailable(row.option.id, row.option.availableQuantity) <= 0 ? 'Agotado' :
-                      getResourceAvailable(row.option.id, row.option.availableQuantity) <=2 ? '¡Quedan ' +
+                      getResourceAvailable(row.option.id, row.option.availableQuantity) <= 2 ? '¡Quedan ' +
                       getResourceAvailable(row.option.id, row.option.availableQuantity) + '!' :
-                      getResourceAvailable(row.option.id, row.option.availableQuantity) + ' disp.' }} </span>
+                      getResourceAvailable(row.option.id, row.option.availableQuantity) + ' disp.' }}
                   </span>
-                  <img class="resource-img" [src]="resourceImage(row.option.name)" [alt]="row.option.name"
-                    loading="lazy" (error)="onImageError($event, row.option.name)" />
+                </span>
+                <img class="resource-img" [src]="resourceImage(row.option.name)" [alt]="row.option.name"
+                  loading="lazy" (error)="onImageError($event, row.option.name)" />
               </label>
 
               @if (row.selected) {
@@ -209,47 +222,69 @@
       </form>
     </div>
 
-    <aside class="summary" aria-label="Resumen de la reserva">
-      <div class="summary-head">
-        <h2>Resumen de tu Reserva</h2>
-      </div>
-
-      <div class="summary-body">
-        <dl class="summary-data">
-          @if (!resourcesOnly()) {
-          <dt>Espacio</dt>
-          <dd>
-            @if (!form.controls.spaceId.value) { Sin espacio }
-            @for (space of spaces(); track space.id) {
-            @if (space.id === form.controls.spaceId.value) { {{ space.name }} }
-            }
-          </dd>
-          }
-          <dt>Fecha</dt>
-          <dd>{{ form.controls.date.value ? (form.controls.date.value | date:'dd/MM/yyyy') : '—' }}</dd>
-          <dt>Horario</dt>
-          <dd>
-            @if (form.controls.startTime.value && form.controls.endTime.value) {
-            {{ form.controls.startTime.value }} – {{ form.controls.endTime.value }}
-            } @else { — }
-          </dd>
-        </dl>
-
-        <div class="summary-resources">
-          <span class="summary-title">Recursos</span>
-          <ul class="res-list">
-            @for (row of resourceRows(); track row.option.id) {
-            @if (row.selected) {
-            <li>
-              <span class="res-name">{{ row.option.name }} <strong>({{ row.quantity }})</strong></span>
-              <button type="button" [attr.aria-label]="'Quitar ' + row.option.name"
-                (click)="toggleResource(row)">×</button>
-            </li>
-            }
-            }
-          </ul>
+    <div class="side">
+      <aside class="summary" aria-label="Resumen de la reserva">
+        <div class="summary-head">
+          <h2>Resumen de tu Reserva</h2>
         </div>
-      </div>
-    </aside>
+
+        <div class="summary-body">
+          <dl class="summary-data">
+            @if (!resourcesOnly()) {
+            <dt>Espacio</dt>
+            <dd>
+              @if (!form.controls.spaceId.value) { Sin espacio }
+              @for (space of spaces(); track space.id) {
+              @if (space.id === form.controls.spaceId.value) { {{ space.name }} }
+              }
+            </dd>
+            }
+            <dt>Fecha</dt>
+            <dd>{{ form.controls.date.value ? (form.controls.date.value | date:'dd/MM/yyyy') : '—' }}</dd>
+            <dt>Horario</dt>
+            <dd>
+              @if (form.controls.startTime.value && form.controls.endTime.value) {
+              {{ form.controls.startTime.value }} – {{ form.controls.endTime.value }}
+              } @else { — }
+            </dd>
+          </dl>
+
+          <div class="summary-resources">
+            <span class="summary-title">Recursos</span>
+            <ul class="res-list">
+              @for (row of resourceRows(); track row.option.id) {
+              @if (row.selected) {
+              <li>
+                <span class="res-name">{{ row.option.name }} <strong>({{ row.quantity }})</strong></span>
+                <button type="button" [attr.aria-label]="'Quitar ' + row.option.name"
+                  (click)="toggleResource(row)">×</button>
+              </li>
+              }
+              }
+            </ul>
+          </div>
+        </div>
+      </aside>
+
+      <section class="rules" aria-label="Reglas de la reserva">
+        <h3><i class="bi bi-info-circle" aria-hidden="true"></i> Antes de reservar</h3>
+        <ul class="rules-list">
+          <li><i class="bi bi-calendar-week" aria-hidden="true"></i>
+            <span>Con <strong>1 semana</strong> de anticipación. Primer día: <strong>{{ minBookingDate | date:'dd/MM' }}</strong>.</span></li>
+          <li><i class="bi bi-clock" aria-hidden="true"></i>
+            <span>Horario de uso: <strong>7:00 a 16:00</strong>.</span></li>
+          <li><i class="bi bi-hourglass-split" aria-hidden="true"></i>
+            <span>Duración máxima: <strong>2 horas</strong>.</span></li>
+        </ul>
+
+        <h3 class="rules-sub"><i class="bi bi-diagram-3" aria-hidden="true"></i> Qué pasa después</h3>
+        <ol class="steps">
+          <li>Revisa tu Coordinador de carrera</li>
+          <li>Aprueba el Vicerrectorado</li>
+          <li>Bienes asigna el espacio</li>
+          <li>Recibes tu comprobante</li>
+        </ol>
+      </section>
+    </div>
   </div>
 </div>

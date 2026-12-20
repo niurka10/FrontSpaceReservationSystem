@@ -12,6 +12,8 @@ import { RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 
 const MAX_DOTS = 3;
+const MIN_DAYS_AHEAD = 7;
+
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const GROUP_ORDER: Record<StatusGroup, number> = { approved: 0, review: 1, draft: 2, closed: 3 };
 //const ROLE_ES: Record<string, string> = { Student: 'Estudiante', Teacher: 'Docente' };
@@ -61,7 +63,7 @@ export class CalendarMonthComponent implements OnInit {
 
     // "Hoy" como texto yyyy-MM-dd con partes locales (se fija al abrir la pantalla).
     private readonly today = todayIso();
-    private readonly minBookingKey = plusDays(this.today, 3);
+    private readonly minBookingKey = plusDays(this.today, MIN_DAYS_AHEAD);
 
     // ---------- estado ----------
     readonly reservations = signal<Reservation[]>([]);
@@ -79,6 +81,48 @@ export class CalendarMonthComponent implements OnInit {
     readonly panelOpen = signal(false);
 
     readonly canBook = computed(() => this.selectedKey() >= this.minBookingKey);
+
+    // Estado del día seleccionado: pasado, muy pronto (menos de 1 semana) o reservable.
+    readonly dayState = computed<'past' | 'soon' | 'open'>(() => {
+        const k = this.selectedKey();
+        if (k < this.today) return 'past';
+        return k < this.minBookingKey ? 'soon' : 'open';
+    });
+
+    private shortDate(key: string): string {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
+    }
+
+    readonly selectedShort = computed(() => this.shortDate(this.selectedKey()));
+    readonly firstDayLabel = computed(() => this.shortDate(this.minBookingKey));
+
+    readonly emptyTitle = computed(() => ({
+        open: 'Día disponible',
+        soon: 'Aún no se puede reservar',
+        past: 'Este día ya pasó',
+    }[this.dayState()]));
+
+    readonly emptyText = computed(() => {
+        switch (this.dayState()) {
+            case 'open':
+                return this.hasFilters()
+                    ? 'No hay reservas con estos filtros para este día.'
+                    : 'Todavía nadie ha reservado este día. Puedes ser el primero.';
+            case 'soon':
+                return `Las reservas necesitan 1 semana de anticipación. Puedes empezar desde el ${this.firstDayLabel()}.`;
+            default:
+                return 'Las fechas pasadas no se pueden reservar.';
+        }
+    });
+
+    // Lleva el calendario al primer día en que ya se puede reservar.
+    goToFirstAvailable(): void {
+        const k = this.minBookingKey;
+        this.viewYear.set(Number(k.slice(0, 4)));
+        this.viewMonth.set(Number(k.slice(5, 7)) - 1);
+        this.selectedKey.set(k);
+    }
 
     // ---------- filtros ----------
     readonly roleFilter = signal<string>('all');

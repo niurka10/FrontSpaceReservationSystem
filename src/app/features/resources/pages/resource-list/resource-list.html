@@ -232,6 +232,10 @@
                             Activar
                           </button>
                         }
+
+                        <button type="button" class="btn-delete" (click)="askDelete(resource)">
+                          Eliminar
+                        </button>
                       </div>
                     </td>
                   }
@@ -242,5 +246,31 @@
         </div>
       </div>
     }
+  }
+
+  <!-- Confirmar eliminación -->
+  @if (deleteTarget(); as target) {
+    <div class="modal-backdrop" (click)="closeDelete()">
+      <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"
+        (click)="$event.stopPropagation()">
+        <h2 id="delete-title">Eliminar recurso</h2>
+
+        @if (deleteError()) {
+          <div class="alert-error" role="alert">{{ deleteError() }}</div>
+        }
+
+        <p><strong>{{ target.name }}</strong> dejará de aparecer en las listas y no se podrá reservar.
+          Las reservas y alertas anteriores se conservan.</p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" (click)="closeDelete()" [disabled]="deleting()">
+            Cancelar
+          </button>
+          <button type="button" class="btn-confirm-delete" (click)="confirmDelete()" [disabled]="deleting()">
+            {{ deleting() ? 'Eliminando...' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
   }
 </div>

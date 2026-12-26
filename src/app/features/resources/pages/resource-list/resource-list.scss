@@ -500,7 +500,8 @@ td.muted {
 
 .btn-edit,
 .btn-deactivate,
-.btn-activate {
+.btn-activate,
+.btn-delete {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -537,6 +538,58 @@ td.muted {
   color: var(--ok);
 
   &:hover { border-color: var(--ok); background: var(--ok); color: #fff; }
+}
+
+.btn-delete,
+.btn-confirm-delete {
+  border: 1px solid var(--danger);
+  background: var(--danger);
+  color: #fff;
+
+  &:hover:not(:disabled) { background: #a32323; }
+}
+
+/* CONFIRMAR ELIMINACIÓN */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 58, 94, 0.45);
+}
+
+.modal-card {
+  width: 420px;
+  max-width: 92vw;
+  padding: 24px;
+  border-radius: 14px;
+  background: #fff;
+
+  h2 { margin: 0 0 12px; color: var(--text); font-size: 18px; }
+  p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  strong { color: var(--text); }
+  .alert-error { margin-bottom: 12px; }
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.btn-confirm-delete {
+  padding: 8px 18px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 
 /* ESTADO VACÍO */

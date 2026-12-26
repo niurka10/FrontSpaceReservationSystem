@@ -113,6 +113,41 @@ export class ResourceList implements OnInit {
     });
   }
 
+  // ELIMINAR
+  deleteTarget = signal<Resource | null>(null);
+  deleting = signal(false);
+  deleteError = signal<string | null>(null);
+
+  askDelete(resource: Resource): void {
+    this.deleteError.set(null);
+    this.deleteTarget.set(resource);
+  }
+
+  closeDelete(): void {
+    if (!this.deleting()) this.deleteTarget.set(null);
+  }
+
+  confirmDelete(): void {
+    const target = this.deleteTarget();
+    if (!target || this.deleting()) return;
+
+    this.deleting.set(true);
+    this.deleteError.set(null);
+
+    this.resourceService.delete(target.id).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.deleteTarget.set(null);
+        this.load();
+      },
+      error: (err) => {
+        console.error('Error al eliminar recurso:', err);
+        this.deleting.set(false);
+        this.deleteError.set('No se pudo eliminar el recurso.');
+      }
+    });
+  }
+
   filterOpen = signal(false);
 
   // FILTRO

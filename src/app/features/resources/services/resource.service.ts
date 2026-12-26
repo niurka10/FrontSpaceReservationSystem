@@ -31,6 +31,10 @@ export class ResourceService {
         return this.http.put<void>(`${this.apiUrl}/${id}`, request);
     }
 
+    delete(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    }
+
     activate(id: string): Observable<void> {
         return this.http.patch<void>(`${this.apiUrl}/${id}/activate`, {});
     }

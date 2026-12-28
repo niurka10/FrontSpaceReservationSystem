@@ -32,7 +32,7 @@ export class ReportPageComponent implements OnInit {
     readonly isExporting = signal(false);
     readonly exportError = signal<string | null>(null);
 
-    readonly statuses = (Object.keys(RESERVATION_STATUS_LABELS) as ReservationStatus[]).map(
+    readonly statuses = (Object.keys(RESERVATION_STATUS_LABELS) as ReservationStatus[]).filter((code) => code !== 'Draft').map(
         (code) => ({ code, label: RESERVATION_STATUS_LABELS[code] })
     );
 

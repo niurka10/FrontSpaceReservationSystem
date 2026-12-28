@@ -349,10 +349,11 @@
                             </td>
 
                             <td>
-                                @if (alert.spaceId) {
+                                @if (alert.spaceId && alert.resourceId) {
+                                Espacio y recurso
+                                } @else if (alert.spaceId) {
                                 Espacio
-                                }
-                                @if (alert.resourceId) {
+                                } @else if (alert.resourceId) {
                                 Recurso
                                 }
                             </td>

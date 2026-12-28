@@ -51,8 +51,9 @@ export class AlertList implements OnInit {
     ];
 
     readonly targetOptions = [
-        { value: 'space', label: 'Espacio' },
-        { value: 'resource', label: 'Recurso' }
+        { value: 'space', label: 'Solo espacio' },
+        { value: 'resource', label: 'Solo recurso' },
+        { value: 'both', label: 'Espacio y recurso' }
     ];
 
     activeChips = computed(() => {
@@ -92,8 +93,7 @@ export class AlertList implements OnInit {
             if (tab === 'resolved' && !alert.isResolved) return false;
             if (f.type && String(alert.type) !== f.type) return false;
             if (term && !this.normalize(alert.description).includes(term)) return false;
-            if (f.target === 'space' && !alert.spaceId) return false;
-            if (f.target === 'resource' && !alert.resourceId) return false;
+            if (f.target && this.targetOf(alert) !== f.target) return false;
 
             const day = this.localDay(alert.createdAt);
             if (f.from && day < f.from) return false;
@@ -102,6 +102,11 @@ export class AlertList implements OnInit {
             return true;
         });
     });
+
+    private targetOf(alert: Alert): 'space' | 'resource' | 'both' {
+        if (alert.spaceId && alert.resourceId) return 'both';
+        return alert.spaceId ? 'space' : 'resource';
+    }
 
     toggleFilter(column: ColumnFilter): void {
         this.openFilter.update(open => open === column ? null : column);
@@ -173,6 +178,9 @@ export class AlertList implements OnInit {
         return this.authService.hasRole('Bienes', 'Admin');
     }
 
+    // Alerta cuyo detalle hay que abrir al llegar desde la campana
+    private alertToOpen: string | null = null;
+
     ngOnInit(): void {
 
         this.route.queryParams.subscribe(params => {
@@ -180,6 +188,7 @@ export class AlertList implements OnInit {
             const alertId = params['alertId'] ?? null;
 
             this.selectedAlertId.set(alertId);
+            this.alertToOpen = alertId;
 
             this.loadAlerts();
             this.loadNotifications();
@@ -205,7 +214,11 @@ export class AlertList implements OnInit {
                     if (alert) {
                         this.selectedAlert.set(alert);
 
-                        console.log('Alerta seleccionada:', alert);
+                        // Solo una vez: recargar tras resolver no lo reabre
+                        if (this.alertToOpen === alertId) {
+                            this.alertToOpen = null;
+                            this.openDetailModal(alert);
+                        }
                     } else {
                         console.warn(
                             'No se encontró la alerta con ID:',

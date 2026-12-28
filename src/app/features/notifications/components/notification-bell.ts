@@ -28,7 +28,7 @@ export class NotificationBellComponent implements OnInit {
 
   showNotifications = signal(false);
 
-  // Solo muestra notificaciones de alertas que siguen pendientes.
+  // Avisos de alertas pendientes y, para quien reportó, el de su resolución.
   visibleNotifications = computed(() => {
     const alerts = this.alerts();
 
@@ -42,7 +42,11 @@ export class NotificationBellComponent implements OnInit {
         a => a.id === notification.alertId
       );
 
-      return alert ? !alert.isResolved : false;
+      if (!alert) {
+        return false;
+      }
+
+      return this.isResolution(notification) || !alert.isResolved;
     });
   });
 
@@ -51,6 +55,11 @@ export class NotificationBellComponent implements OnInit {
       notification => !notification.isRead
     )
   );
+
+  // "Tu reporte fue atendido" es el texto de los avisos anteriores
+  private isResolution(notification: Notification): boolean {
+    return /^Tu (alerta fue resuelta|reporte fue atendido)/.test(notification.message);
+  }
 
   ngOnInit(): void {
     this.loadNotifications();
@@ -89,6 +98,12 @@ export class NotificationBellComponent implements OnInit {
     this.showNotifications.update(
       value => !value
     );
+
+    // Al abrir se traen los avisos nuevos
+    if (this.showNotifications()) {
+      this.loadNotifications();
+      this.loadAlerts();
+    }
   }
 
   markNotificationAsRead(
@@ -99,9 +114,13 @@ export class NotificationBellComponent implements OnInit {
 
       if (notification.alertId) {
 
+        this.showNotifications.set(false);
+
+        // "t" hace que el detalle se abra aunque ya se esté en esa alerta
         this.router.navigate(['/alerts'], {
           queryParams: {
-            alertId: notification.alertId
+            alertId: notification.alertId,
+            t: Date.now()
           }
         });
 
@@ -150,6 +169,10 @@ export class NotificationBellComponent implements OnInit {
 
     if (!notification.alertId) {
       return notification.message;
+    }
+
+    if (this.isResolution(notification)) {
+      return 'Tu alerta fue resuelta';
     }
 
     const alert = this.alerts().find(

@@ -24,3 +24,18 @@ export interface CreateAlertRequest {
 export interface ResolveAlertRequest {
   observation: string;
 }
+
+// Reserva aprobada del usuario con lo que se puede reportar
+export interface AlertTarget {
+  id: string;
+  name: string;
+}
+
+export interface AlertReservation {
+  reservationId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  space: AlertTarget | null;
+  resources: AlertTarget[];
+}

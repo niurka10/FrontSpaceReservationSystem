@@ -1,65 +1,98 @@
-.container-fluid {
-  max-width: 1000px;
+// Campos, tarjeta y botones vienen de reservation-form.scss; aquí, el formato propio
+.page { max-width: 700px; }
+
+.page-head h1 i { color: #f9bc00; margin-right: 6px; }
+
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: #5f7385;
+    font-size: 12px;
+    text-align: center;
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f9bc00;
+      color: #0f2438;
+      font-weight: 700;
+    }
+
+    // Línea que une cada paso con el siguiente
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 12px;
+      left: calc(50% + 17px);
+      width: calc(100% - 26px);
+      height: 2px;
+      background: #cfe0ec;
+    }
+  }
 }
 
-.form-header h2 {
-  color: #101d38;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.form-header p {
-  color: #6c757d;
-  margin-bottom: 0;
-}
-
-.card {
-  border: none;
-  border-radius: 10px;
-}
-
-.card-body {
-  padding: 30px;
-}
-
-.form-label {
-  color: #101d38;
-  font-weight: 500;
-}
-
-.form-control,
-.form-select {
-  border-radius: 7px;
-  padding: 10px 12px;
-}
-
-.form-control:focus,
-.form-select:focus {
-  border-color: #3457e8;
-  box-shadow: 0 0 0 0.2rem rgba(52, 87, 232, 0.15);
-}
-
-.form-actions {
+.tip,
+.notice {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
 }
 
-.btn-primary {
-  background-color: #3457e8;
-  border-color: #3457e8;
+.tip {
+  margin: 0 0 14px;
+  border-left: 4px solid #f9bc00;
+  background: #fff6d6;
+  color: #0f2438;
 }
 
-.btn-primary:hover {
-  background-color: #2948c7;
-  border-color: #2948c7;
+.notice {
+  margin: 0;
+  border: 1px solid #cfe0ec;
+  background: #eaf3f9;
+  color: #07456a;
 }
 
-.btn-secondary {
-  background-color: #6c757d;
-  border-color: #6c757d;
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.alert {
-  border-radius: 8px;
+.chip {
+  padding: 6px 14px;
+  border: 1.5px solid #d5e2ec;
+  border-radius: 99px;
+  background: #fff;
+  color: #0f2438;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { border-color: #0a5a85; }
+  &.selected { border-color: #0a5a85; background: #0a5a85; color: #fff; }
+}
+
+@media (max-width: 560px) {
+  .flow { grid-template-columns: repeat(2, 1fr); }
+  .flow li::after { display: none; }
 }

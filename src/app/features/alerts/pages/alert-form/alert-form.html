@@ -1,79 +1,103 @@
-<div class="container-fluid py-4">
+<div class="page">
+  <header class="page-head">
+    <h1><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Reportar un problema</h1>
+    <p>Registra una incidencia relacionada con un espacio o recurso.</p>
+  </header>
 
-    <div class="form-header mb-4">
-        <div>
-            <h2>Nueva alerta</h2>
-            <p>Registra una incidencia relacionada con un espacio o recurso.</p>
+  <ol class="flow" aria-label="Qué pasa después">
+    <li>Bienes y Administración reciben el aviso</li>
+    <li>Atienden la incidencia</li>
+    <li>La marcan como resuelta</li>
+    <li>Recibes una notificación</li>
+  </ol>
+
+  <p class="tip">
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    <span><strong>Antes de reportar:</strong> describe qué pasó y desde cuándo, y elige un espacio, un recurso o
+      ambos.</span>
+  </p>
+
+  @if (error()) {
+  <div class="alert-error" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="alert-close" aria-label="Cerrar mensaje" (click)="error.set(null)">×</button>
+  </div>
+  }
+
+  <div class="form-card">
+      <div class="reservation-form">
+
+        <div class="field">
+          <label for="type">Tipo de alerta *</label>
+          <select id="type" [ngModel]="type()" (ngModelChange)="type.set($event)">
+            @for (o of typeOptions; track o.value) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+            }
+          </select>
         </div>
-    </div>
 
-    @if (error()) {
-    <div class="alert alert-danger">
-        {{ error() }}
-    </div>
-    }
-
-    <div class="card shadow-sm">
-        <div class="card-body">
-
-            <div class="mb-3">
-                <label for="type" class="form-label">
-                    Tipo de alerta
-                </label>
-
-                <select id="type" class="form-select" [ngModel]="type()" (ngModelChange)="type.set(+$event)">
-
-                    <option [value]="1">Daño</option>
-                    <option [value]="2">No disponible</option>
-                    <option [value]="3">Mantenimiento</option>
-                    <option [value]="4">Incidencia</option>
-                    <option [value]="5">Otro</option>
-
-                </select>
-            </div>
-
-            <div class="mb-3">
-                <label for="description" class="form-label">
-                    Descripción
-                </label>
-
-                <textarea id="description" class="form-control" rows="4" placeholder="Describe la incidencia..."
-                    [ngModel]="description()" (ngModelChange)="description.set($event)">
-        </textarea>
-            </div>
-
-            <div class="mb-3">
-                <label for="spaceId" class="form-label">
-                    ID del espacio
-                </label>
-
-                <input id="spaceId" type="text" class="form-control" placeholder="Ingrese el ID del espacio"
-                    [ngModel]="spaceId()" (ngModelChange)="spaceId.set($event || null)">
-            </div>
-
-            <div class="mb-4">
-                <label for="resourceId" class="form-label">
-                    ID del recurso
-                </label>
-
-                <input id="resourceId" type="text" class="form-control" placeholder="Ingrese el ID del recurso"
-                    [ngModel]="resourceId()" (ngModelChange)="resourceId.set($event || null)">
-            </div>
-
-            <div class="form-actions">
-                <button type="button" class="btn btn-secondary" (click)="cancel()">
-                    Cancelar
-                </button>
-
-                <button type="button" class="btn btn-primary" [disabled]="loading()" (click)="save()">
-
-                    @if (loading()) {
-                    Guardando...
-                    } @else {
-                    Guardar alerta
-                    }
-                </button>
-            </div>
+        <div class="field">
+          <label for="description">Descripción *</label>
+          <textarea id="description" rows="3" placeholder="Describe la incidencia..." [ngModel]="description()"
+            (ngModelChange)="description.set($event)"></textarea>
         </div>
+
+        @if (loadingOptions()) {
+        <p class="text-muted">Cargando opciones...</p>
+        } @else if (noReservations()) {
+        <p class="notice">
+          No tienes reservas aprobadas. Solo puedes reportar el espacio o los recursos de una reserva tuya.
+        </p>
+        } @else {
+
+        @if (!canPickAnything) {
+        <div class="field">
+          <label for="reservation">Reserva *</label>
+          <select id="reservation" [ngModel]="reservationId()" (ngModelChange)="selectReservation($event)">
+            <option [ngValue]="null">Selecciona una de tus reservas</option>
+            @for (r of reservations(); track r.reservationId) {
+            <option [ngValue]="r.reservationId">{{ reservationLabel(r) }}</option>
+            }
+          </select>
+        </div>
+        }
+
+        @if (canPickAnything || reservationId()) {
+        <div class="field">
+          <label for="spaceId">Espacio</label>
+          <select id="spaceId" [ngModel]="spaceId()" (ngModelChange)="spaceId.set($event)">
+            <option [ngValue]="null">Ninguno</option>
+            @for (space of spaceOptions(); track space.id) {
+            <option [ngValue]="space.id">{{ space.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="resources-block">
+          <span class="block-title">Recurso (elige solo uno)</span>
+
+          <div class="chips">
+            @for (resource of resourceOptions(); track resource.id) {
+            <button type="button" class="chip" [class.selected]="resourceId() === resource.id"
+              [attr.aria-pressed]="resourceId() === resource.id" (click)="toggleResource(resource.id)">
+              {{ resource.name }}
+            </button>
+            } @empty {
+            <span class="text-muted">No hay recursos para elegir.</span>
+            }
+          </div>
+        </div>
+        }
+        }
+
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="cancel()">Cancelar</button>
+          <button type="button" class="btn-primary" (click)="save()"
+            [disabled]="loading() || loadingOptions() || noReservations()">
+            @if (loading()) { <span class="spinner"></span> }
+            Guardar alerta
+          </button>
+        </div>
+      </div>
     </div>
 </div>

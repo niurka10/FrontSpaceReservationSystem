@@ -3,7 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   Alert,
-  CreateAlertRequest
+  CreateAlertRequest,
+  AlertReservation
 } from '../models/alert.interface';
 
 @Injectable({
@@ -15,6 +16,10 @@ export class AlertService {
 
     getAll(): Observable<Alert[]>{
         return this.http.get<Alert[]>(this.apiUrl);
+    }
+
+    getMyReservations(): Observable<AlertReservation[]> {
+        return this.http.get<AlertReservation[]>(`${this.apiUrl}/my-reservations`);
     }
 
     getById(id:string): Observable<Alert> {

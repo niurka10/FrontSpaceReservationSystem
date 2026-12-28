@@ -125,9 +125,6 @@ export function shortDateEs(iso: string): string {
   return capitalize(text);
 }
 
-export function rsvCode(id: string): string {
-  return `RSV-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-}
 
 // ---------- Actividad reciente (dashboard-activity) ----------
 

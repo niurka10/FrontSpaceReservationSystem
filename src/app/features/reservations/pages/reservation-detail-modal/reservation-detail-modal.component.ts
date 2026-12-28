@@ -32,9 +32,9 @@ export class ReservationDetailModalComponent {
   readonly statusLabels = RESERVATION_STATUS_LABELS;
   readonly actionLabels = RESERVATION_HISTORY_ACTION_LABELS;
 
-  // Mismo código RSV-XXXXXXXX que el resto de la app.
+  // Turno de la reserva, el mismo que se ve en las tablas.
   readonly code = computed(
-    () => `RSV-${this.detail().id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
+    () => this.detail().turn ?? '—'
   );
 
   // ---------- Progreso ----------

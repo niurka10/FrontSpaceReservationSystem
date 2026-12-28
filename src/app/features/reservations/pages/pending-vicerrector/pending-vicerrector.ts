@@ -13,7 +13,7 @@ import { ReservationDetailModalComponent } from "../reservation-detail-modal/res
 // VARIOS estados juntos (ej. "Autorizadas" = PendingAssets + Approved, porque
 // ambos ya pasaron por la autorización del Vicerrector). Por eso cada Tab trae
 // su propia función de filtro en vez de un simple valor a comparar.
-type TabId = 'Pendientes' | 'Autorizadas' | 'Rechazadas' | 'Todas';
+type TabId = 'Pendientes' | 'Autorizadas' | 'Rechazadas' | 'Canceladas' | 'Todas';
 
 interface Tab {
   id: TabId;
@@ -28,27 +28,6 @@ interface ActionState {
   isSaving: boolean;
 }
 
-// Mismo truco "de mentira" que ya usa pending-coordinator.ts para el código
-// de la reserva (RSV-XXXXXXXX a partir del GUID) — cuando el backend tenga un
-// correlativo real, este helper se borra y se usa el campo real directo.
-function pseudoCode(id: string): string {
-  return `RSV-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-}
-
-// Turno corto para dictar o recordar (ej. "B2233"). Se calcula del ID, así que
-// es provisional: cuando el backend tenga un correlativo real, se reemplaza.
-function turnCode(id: string): string {
-  let h = 2166136261;
-  for (const ch of id) {
-    h ^= ch.charCodeAt(0);
-    h = Math.imul(h, 16777619);
-  }
-  const n = h >>> 0;
-  const letter = String.fromCharCode(65 + (n % 26));
-  const digits = String(Math.floor(n / 26) % 10000).padStart(4, '0');
-  return `${letter}${digits}`;
-}
-
 type ColKey = 'code' | 'requester' | 'career' | 'space' | 'date' | 'status';
 
 @Component({
@@ -56,20 +35,18 @@ type ColKey = 'code' | 'requester' | 'career' | 'space' | 'date' | 'status';
   standalone: true,
   imports: [CommonModule, FormsModule, ReservationDetailModalComponent],
   templateUrl: './pending-vicerrector.html',
-  styleUrls: ['./pending-vicerrector.scss'],
 })
 export class PendingVicerrectorComponent implements OnInit {
   // Exponemos estos "diccionarios" del modelo tal cual al template, para no
   // tener que escribir un método por cada lookup (Angular permite llamar
   // funciones/propiedades públicas de la clase directo desde el HTML).
   readonly statusLabels = RESERVATION_STATUS_LABELS;
-  readonly pseudoCode = pseudoCode;
-  readonly turnCode = turnCode;
 
   readonly tabs: Tab[] = [
     { id: 'Pendientes', label: 'Pendientes', matches: (s) => s === 'PendingVicerrector' },
     { id: 'Autorizadas', label: 'Autorizadas', matches: (s) => s === 'PendingAssets' || s === 'Approved' },
     { id: 'Rechazadas', label: 'Rechazadas', matches: (s) => s === 'Rejected' },
+    { id: 'Canceladas', label: 'Canceladas', matches: (s) => s === 'Cancelled' },
     { id: 'Todas', label: 'Todas', matches: () => true },
   ];
 
@@ -202,7 +179,7 @@ export class PendingVicerrectorComponent implements OnInit {
   });
 
   readonly textColumns: { key: ColKey; label: string; title: string; placeholder: string }[] = [
-    { key: 'code', label: 'Turno', title: 'Filtrar turno', placeholder: 'Ej. B2233' },
+    { key: 'code', label: 'Turno', title: 'Filtrar turno', placeholder: 'Ej. C11' },
     { key: 'requester', label: 'Solicitante', title: 'Filtrar solicitante', placeholder: 'Buscar nombre...' },
     { key: 'career', label: 'Carrera', title: 'Filtrar carrera', placeholder: 'Buscar carrera...' },
     { key: 'space', label: 'Espacio', title: 'Filtrar espacio', placeholder: 'Buscar espacio...' },
@@ -241,7 +218,7 @@ export class PendingVicerrectorComponent implements OnInit {
     const space = this.normalize(f.space);
 
     return this.filteredReservations().filter((r) => {
-      if (code && !this.normalize(turnCode(r.id)).includes(code)) return false;
+      if (code && !this.normalize(r.turn ?? '').includes(code)) return false;
       if (requester && !this.normalize(r.requesterName ?? r.userId ?? '').includes(requester)) return false;
       if (career && !this.normalize(r.careerName ?? '').includes(career)) return false;
       if (space && !this.normalize(r.spaceName ?? '').includes(space)) return false;

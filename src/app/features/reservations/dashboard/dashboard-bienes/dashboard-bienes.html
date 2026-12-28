@@ -1,18 +1,77 @@
-<h1 class="h3 mb-1">Dashboard</h1>
-<p class="text-muted">Resumen de asignaciones de espacios</p>
+<header class="hero">
+  <div>
+    <p class="eyebrow">UNIB·E · Bienes institucionales</p>
+    <h1>Centro de asignaciones</h1>
+    <p>Espacios por asignar y ocupación de la semana.</p>
+  </div>
+  <a routerLink="/reservations/pending-assets" class="cta"><i class="bi bi-arrow-right-circle"></i> Ir a Asignaciones</a>
+</header>
 
 @if (isLoading()) {
-  <p class="text-muted">Cargando...</p>
+<p class="muted">Cargando...</p>
+} @else if (loadError(); as msg) {
+<div class="error">{{ msg }}</div>
 } @else {
-  <div class="grid-kpi">
-    @for (c of cards(); track c.label) {
-      <div class="kpi">
-        <div class="accentbar" [style.background]="c.accent"></div>
-        <div class="kpi-inner">
-          <div class="val">{{ c.value }}</div>
-          <div class="lbl">{{ c.label }}</div>
-        </div>
-      </div>
+<div class="stats">
+  @for (s of stats(); track s.label) {
+  <div class="stat">
+    <i class="bi" [class]="s.icon" aria-hidden="true"></i>
+    <strong>{{ s.value }}</strong>
+    <span>{{ s.label }}</span>
+  </div>
+  }
+</div>
+
+<section class="panel">
+  <h2>Ocupación de los próximos 7 días</h2>
+  <div class="week">
+    @for (d of week(); track d.iso; let first = $first) {
+    <div class="day" [class.today]="first">
+      <span class="day-name">{{ d.name }}</span>
+      <span class="day-number">{{ d.number }}</span>
+      @for (r of d.items; track r.id) {
+      <span class="slot" [title]="r.requesterName">
+        <b>{{ r.turn }}</b> {{ r.startTime.slice(0, 5) }}<br />{{ r.spaceName ?? 'Recursos' }}
+      </span>
+      } @empty {
+      <span class="free">Libre</span>
+      }
+    </div>
     }
   </div>
+</section>
+
+<div class="columns">
+  <section class="panel">
+    <h2>Cola por asignar</h2>
+    @for (r of pending().slice(0, 5); track r.id) {
+    <a class="item" routerLink="/reservations/pending-assets">
+      <span class="turn">{{ r.turn }}</span>
+      <span class="who"><b>{{ r.requesterName }}</b><small>{{ r.spaceName ?? 'Solo recursos' }}</small></span>
+      <span class="when">{{ r.date.slice(0, 10) | date: 'dd/MM':'UTC' }} · {{ r.startTime.slice(0, 5) }}</span>
+    </a>
+    } @empty {
+    <p class="muted">No hay solicitudes por asignar.</p>
+    }
+  </section>
+
+  <section class="panel">
+    <h2>Espacios más usados</h2>
+    @for (s of topSpaces(); track s.name) {
+    <div class="bar">
+      <div class="bar-label"><span>{{ s.name }}</span><b>{{ s.total }}</b></div>
+      <div class="bar-track"><div class="bar-fill" [style.width.%]="s.percent"></div></div>
+    </div>
+    } @empty {
+    <p class="muted">Aún no hay reservas aprobadas.</p>
+    }
+
+    <h2 class="second">Canceladas por el solicitante</h2>
+    @for (r of cancelled().slice(-3).reverse(); track r.id) {
+    <p class="cancel"><span class="turn">{{ r.turn }}</span> {{ r.requesterName }} · {{ r.date.slice(0, 10) | date: 'dd/MM':'UTC' }}</p>
+    } @empty {
+    <p class="muted">Sin cancelaciones.</p>
+    }
+  </section>
+</div>
 }

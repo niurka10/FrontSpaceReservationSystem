@@ -1,5 +1,11 @@
 <app-dashboard-greeting />
 
+@if (showCatalog) {
+<section class="section">
+  <app-dashboard-catalog />
+</section>
+}
+
 @if (isLoading()) {
 <p class="state-msg">Cargando tus reservas...</p>
 } @else if (loadError(); as msg) {

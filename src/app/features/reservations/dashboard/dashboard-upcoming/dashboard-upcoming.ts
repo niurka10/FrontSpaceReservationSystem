@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Reservation } from '../../models/reservation.interface';
-import { rsvCode, shortDateEs, todayIso } from '../utils/dashboard-utils';
+import { shortDateEs, todayIso } from '../utils/dashboard-utils';
 
 const MAX_ITEMS = 4;
 
@@ -18,7 +18,6 @@ export class DashboardUpcomingComponent {
   // lo abre el contenedor (así hay un solo modal, aunque luego otro bloque lo pida).
   readonly voucher = output<string>();
 
-  readonly rsvCode = rsvCode;
   readonly shortDate = shortDateEs;
 
   readonly items = computed(() => {

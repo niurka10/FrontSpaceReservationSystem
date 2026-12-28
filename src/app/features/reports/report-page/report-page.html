@@ -1,9 +1,8 @@
+<div class="ui">
 <div class="page">
     <div class="page-header">
-        <div>
-            <h1 class="h3 mb-1">Reportes</h1>
-            <p class="text-muted">Genera una vista previa con filtros y exporta el resultado a Excel.</p>
-        </div>
+        <h1>Reportes</h1>
+        <p>Genera una vista previa con filtros y exporta el resultado a Excel.</p>
     </div>
 
     @if (typesLoading()) {
@@ -118,11 +117,11 @@
         }
     </div>
 
-    <div class="table-wrap">
+    <div class="table-card table-scroll">
         <table>
             <thead>
                 <tr>
-                    <th>Código</th>
+                    <th>Turno</th>
                     <th>Solicitante</th>
                     <th>Fecha</th>
                     <th>Horario</th>
@@ -136,7 +135,7 @@
             <tbody>
                 @for (row of r.rows; track $index) {
                 <tr>
-                    <td class="code-cell">{{ row.code }}</td>
+                    <td><span class="turn-code">{{ row.code }}</span></td>
                     <td>{{ row.requester }}</td>
                     <td class="nowrap">{{ formatDay(row.date) }}</td>
                     <td class="nowrap">{{ row.startTime }}–{{ row.endTime }}</td>
@@ -159,4 +158,5 @@
     }
 
     }
+</div>
 </div>

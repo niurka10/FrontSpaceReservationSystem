@@ -1,3 +1,4 @@
+<div class="ui">
 <div class="page">
 
   <!-- Encabezado -->
@@ -18,7 +19,7 @@
   }
 
   <!-- Tarjetas de estado -->
-  <div class="res-tabs">
+  <div class="res-tabs auto">
     @for (tab of tabs; track tab.id) {
       <button type="button" class="res-tab" [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
 
@@ -47,6 +48,9 @@
               </svg>
             </span>
           }
+          @case ('Canceladas') {
+            <span class="res-tab-icon icon-cancelled"><i class="bi bi-slash-circle" aria-hidden="true"></i></span>
+          }
           @default {
             <span class="res-tab-icon icon-all">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -64,6 +68,7 @@
               @case ('Pendientes') { Esperan tu decisión }
               @case ('Autorizadas') { Ya autorizadas }
               @case ('Rechazadas') { No autorizadas }
+              @case ('Canceladas') { Canceladas tras autorizar }
               @default { Total de solicitudes }
             }
           </span>
@@ -236,7 +241,7 @@
             <tbody>
               @for (r of pagedReservations(); track r.id) {
                 <tr>
-                  <td><span class="turn-code">{{ turnCode(r.id) }}</span></td>
+                  <td><span class="turn-code">{{ r.turn }}</span></td>
                   <td>
                     <div class="requester-name">{{ r.requesterName ?? r.userId }}</div>
                     @if (requesterLabel(r)) {
@@ -347,3 +352,4 @@
 @if (selectedDetail(); as detail) {
   <app-reservation-detail-modal [detail]="detail" (closed)="closeDetail()" />
 }
+</div>

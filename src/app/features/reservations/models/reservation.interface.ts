@@ -67,6 +67,8 @@ export interface Reservation{
   careerName?: string;
   canDelete?: boolean;
   resourceCount?: number | null;
+  /** Turno de la reserva (A01, C11...), lo asigna el servidor. */
+  turn?: string;
 }
 
 export interface ReservationResourceItem {
@@ -84,6 +86,7 @@ export interface ReservationHistoryEntry {
 
 export interface ReservationActivityItem {
   reservationId: string;
+  turn: string;
   spaceName: string | null;
   newStatus: ReservationStatus;
   changedByName: string;

@@ -29,10 +29,8 @@ export class VoucherTicketComponent {
 
   readonly isSample = computed(() => this.reservation() === null);
 
-  // Mismo código "RSV-XXXXXXXX" que ya ves en las tablas.
-  readonly code = computed(
-    () => `RSV-${this.data().id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
-  );
+  // Turno de la reserva, el mismo que se ve en las tablas.
+  readonly code = computed(() => this.data().turn ?? '—');
 
   // true mientras el papel sale; cambia el texto de la "impresora".
   readonly isPrinting = signal(true);

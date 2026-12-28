@@ -7,12 +7,15 @@ import { ReservationService } from "../../services/reservation.service";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ReservationDetailModalComponent } from "../reservation-detail-modal/reservation-detail-modal.component";
 
-type TabId = 'Pendientes' | 'Asignadas' | 'Todas';
+type TabId = 'Pendientes' | 'Asignadas' | 'Canceladas' | 'Todas';
 
 interface Tab {
     id: TabId;
     label: string;
     matches: (status: ReservationStatus) => boolean;
+    desc: string;
+    icon: string;
+    tone: string;
 }
 
 // Estado del modal de acción. A diferencia de los otros roles, acá "assign"
@@ -27,10 +30,6 @@ interface ActionState {
     isSaving: boolean;
 }
 
-function pseudoCode(id: string): string {
-    return `RSV-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-}
-
 @Component({
     selector: 'app-pending-assets',
     standalone: true,
@@ -41,12 +40,12 @@ function pseudoCode(id: string): string {
 
 export class PendingAssetsComponent implements OnInit {
     readonly statusLabels = RESERVATION_STATUS_LABELS;
-    readonly pseudoCode = pseudoCode;
 
     readonly tabs: Tab[] = [
-        { id: 'Pendientes', label: 'Pendientes', matches: (s) => s === 'PendingAssets' },
-        { id: 'Asignadas', label: 'Asignadas', matches: (s) => s === 'Approved' },
-        { id: 'Todas', label: 'Todas', matches: () => true },
+        { id: 'Pendientes', label: 'Pendientes', desc: 'Esperan asignación', icon: 'bi-clock', tone: 'icon-warn', matches: (s) => s === 'PendingAssets' },
+        { id: 'Asignadas', label: 'Asignadas', desc: 'Con espacio asignado', icon: 'bi-check-lg', tone: 'icon-ok', matches: (s) => s === 'Approved' },
+        { id: 'Canceladas', label: 'Canceladas', desc: 'Por el solicitante', icon: 'bi-slash-circle', tone: 'icon-cancelled', matches: (s) => s === 'Cancelled' },
+        { id: 'Todas', label: 'Todas', desc: 'Total de solicitudes', icon: 'bi-list', tone: 'icon-all', matches: () => true },
     ];
 
     readonly activeTab = signal<TabId>('Pendientes');
@@ -60,10 +59,18 @@ export class PendingAssetsComponent implements OnInit {
     readonly isLoadingDetail = signal(false);
     readonly detailError = signal<string | null>(null);
 
+    readonly search = signal('');
+
     readonly filteredReservations = computed(() => {
         const tab = this.tabs.find((t) => t.id === this.activeTab())!;
-        return this.reservations().filter((r) => tab.matches(r.currentStatus));
+        const q = this.search().trim().toLowerCase();
+        return this.reservations().filter((r) => tab.matches(r.currentStatus)
+            && (!q || [r.turn, r.requesterName, r.careerName, r.spaceName].some((v) => v?.toLowerCase().includes(q))));
     });
+
+    count(tab: Tab): number {
+        return this.reservations().filter((r) => tab.matches(r.currentStatus)).length;
+    }
 
     constructor(
         private reservationService: ReservationService,

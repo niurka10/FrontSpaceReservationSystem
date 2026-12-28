@@ -1,0 +1,28 @@
+@for (row of rows; track row.id) {
+@if (row.items().length > 0) {
+<section class="carousel" [attr.aria-label]="row.title">
+  <header>
+    <h2>{{ row.title }}</h2>
+    <div class="arrows">
+      <button type="button" (click)="scroll(row.id, -1)" aria-label="Anterior"><i class="bi bi-chevron-left"></i></button>
+      <button type="button" (click)="scroll(row.id, 1)" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></button>
+    </div>
+  </header>
+  <div class="track" [attr.data-row]="row.id">
+    @for (item of row.items(); track item.id) {
+    <article class="card">
+      <div class="visual" [class.visual--resource]="item.kind === 'resource'">
+        <i class="bi" [class]="item.icon" aria-hidden="true"></i>
+      </div>
+      <div class="body">
+        <span class="tag">{{ item.tag }}</span>
+        <h3>{{ item.name }}</h3>
+        <p>{{ item.detail }}</p>
+        <a [routerLink]="row.link">Reservar <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </article>
+    }
+  </div>
+</section>
+}
+}

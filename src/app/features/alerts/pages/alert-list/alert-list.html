@@ -165,8 +165,21 @@
     }
 
 
+    <!-- FILTROS ACTIVOS -->
+    @if (activeChips().length > 0) {
+    <div class="filter-bar">
+        @for (chip of activeChips(); track chip.key) {
+        <span class="filter-chip">
+            {{ chip.text }}
+            <button type="button" aria-label="Quitar filtro" (click)="clearFilter(chip.key)">×</button>
+        </span>
+        }
+        <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">Limpiar filtros</button>
+    </div>
+    }
+
     <!-- CONTENIDO DE LA PESTAÑA -->
-    @if (filteredAlerts().length === 0) {
+    @if (filteredAlerts().length === 0 && activeChips().length === 0) {
     <div class="alert alert-info">
         @if (activeTab() === 'pending') {
         No hay alertas pendientes.
@@ -177,15 +190,120 @@
         }
     </div>
     } @else {
-    <div class="card shadow-sm">
+    <div class="card shadow-sm" [class.filter-open]="openFilter()">
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
                     <thead>
                         <tr>
-                            <th>Tipo</th>
-                            <th>Descripción</th>
-                            <th>Destino</th>
+                            <th>
+                                <div class="th-inner">
+                                    <span>Tipo</span>
+                                    <button type="button" class="th-filter" [class.active]="hasFilter('type')"
+                                        aria-label="Filtrar por tipo"
+                                        [attr.aria-expanded]="openFilter() === 'type'" (click)="toggleFilter('type')">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                                            <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                @if (openFilter() === 'type') {
+                                <div class="filter-backdrop" (click)="closeFilter()"></div>
+                                <div class="filter-popover" role="dialog" aria-label="Filtrar tipo"
+                                    (keydown.escape)="closeFilter()">
+                                    <span class="filter-title">Filtrar tipo</span>
+                                    <div class="opt-list">
+                                        @for (o of typeOptions; track o.value) {
+                                        <button type="button" class="opt" [class.selected]="filters().type === o.value"
+                                            (click)="pick('type', o.value)">
+                                            {{ o.label }}
+                                        </button>
+                                        }
+                                    </div>
+                                </div>
+                                }
+                            </th>
+                            <th>
+                                <div class="th-inner">
+                                    <span>Descripción</span>
+                                    <button type="button" class="th-filter" [class.active]="hasFilter('description')"
+                                        aria-label="Filtrar por descripción"
+                                        [attr.aria-expanded]="openFilter() === 'description'" (click)="toggleFilter('description')">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                                            <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                @if (openFilter() === 'description') {
+                                <div class="filter-backdrop" (click)="closeFilter()"></div>
+                                <div class="filter-popover" role="dialog" aria-label="Filtrar descripción"
+                                    (keydown.escape)="closeFilter()">
+                                    <span class="filter-title">Filtrar descripción</span>
+                                    <input type="text" class="form-control form-control-sm" autocomplete="off"
+                                        placeholder="Texto de la descripción..." [value]="filters().description"
+                                        (input)="setFilter('description', $any($event.target).value)"
+                                        (keydown.enter)="closeFilter()" />
+                                </div>
+                                }
+                            </th>
+                            <th>
+                                <div class="th-inner">
+                                    <span>Destino</span>
+                                    <button type="button" class="th-filter" [class.active]="hasFilter('target')"
+                                        aria-label="Filtrar por destino"
+                                        [attr.aria-expanded]="openFilter() === 'target'" (click)="toggleFilter('target')">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                                            <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                @if (openFilter() === 'target') {
+                                <div class="filter-backdrop" (click)="closeFilter()"></div>
+                                <div class="filter-popover" role="dialog" aria-label="Filtrar destino"
+                                    (keydown.escape)="closeFilter()">
+                                    <span class="filter-title">Filtrar destino</span>
+                                    <div class="opt-list">
+                                        @for (o of targetOptions; track o.value) {
+                                        <button type="button" class="opt" [class.selected]="filters().target === o.value"
+                                            (click)="pick('target', o.value)">
+                                            {{ o.label }}
+                                        </button>
+                                        }
+                                    </div>
+                                </div>
+                                }
+                            </th>
+                            <th>
+                                <div class="th-inner">
+                                    <span>Fecha</span>
+                                    <button type="button" class="th-filter" [class.active]="hasFilter('date')"
+                                        aria-label="Filtrar por fecha"
+                                        [attr.aria-expanded]="openFilter() === 'date'" (click)="toggleFilter('date')">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                                            <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                @if (openFilter() === 'date') {
+                                <div class="filter-backdrop" (click)="closeFilter()"></div>
+                                <div class="filter-popover popover-right" role="dialog" aria-label="Filtrar fecha"
+                                    (keydown.escape)="closeFilter()">
+                                    <span class="filter-title">Filtrar fecha</span>
+                                    <label class="filter-label">Desde
+                                        <input type="date" class="form-control form-control-sm" [value]="filters().from"
+                                            (input)="setFilter('from', $any($event.target).value)" />
+                                    </label>
+                                    <label class="filter-label">Hasta
+                                        <input type="date" class="form-control form-control-sm" [value]="filters().to"
+                                            (input)="setFilter('to', $any($event.target).value)" />
+                                    </label>
+                                </div>
+                                }
+                            </th>
                             <th>Estado</th>
 
                             @if (canResolve()) {
@@ -240,6 +358,10 @@
                             </td>
 
                             <td>
+                                {{ alert.createdAt | date:'dd/MM/yyyy' }}
+                            </td>
+
+                            <td>
                                 @if (alert.isResolved) {
                                 <span class="badge bg-success">
                                     Resuelta
@@ -274,6 +396,12 @@
                                 </div>
                             </td>
                             }
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td class="text-center text-muted" [attr.colspan]="canResolve() ? 6 : 5">
+                                Ninguna alerta coincide con los filtros.
+                            </td>
                         </tr>
                         }
                     </tbody>

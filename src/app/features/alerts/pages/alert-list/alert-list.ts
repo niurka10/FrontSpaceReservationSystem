@@ -9,6 +9,13 @@ import {
     Notification
 } from '../../../notifications/services/notification.service';
 
+type ColumnFilter = 'type' | 'description' | 'target' | 'date';
+type TextFilter = 'type' | 'description' | 'target' | 'from' | 'to';
+
+const NO_FILTERS: Record<TextFilter, string> = {
+    type: '', description: '', target: '', from: '', to: ''
+};
+
 @Component({
     selector: 'app-alert-list',
     standalone: true,
@@ -31,24 +38,120 @@ export class AlertList implements OnInit {
     // Pestaña actual
     activeTab = signal<'pending' | 'resolved' | 'all'>('pending');
 
-    // Alertas filtradas según la pestaña
-    filteredAlerts = computed(() => {
-        const alerts = this.alerts();
+    // Filtros de columna; se combinan con la pestaña
+    filters = signal({ ...NO_FILTERS });
+    openFilter = signal<ColumnFilter | null>(null);
 
-        switch (this.activeTab()) {
-            case 'pending':
-                return alerts.filter(alert => !alert.isResolved);
+    readonly typeOptions = [
+        { value: '1', label: 'Daño' },
+        { value: '2', label: 'No disponible' },
+        { value: '3', label: 'Mantenimiento' },
+        { value: '4', label: 'Incidencia' },
+        { value: '5', label: 'Otro' }
+    ];
 
-            case 'resolved':
-                return alerts.filter(alert => alert.isResolved);
+    readonly targetOptions = [
+        { value: 'space', label: 'Espacio' },
+        { value: 'resource', label: 'Recurso' }
+    ];
 
-            case 'all':
-                return alerts;
+    activeChips = computed(() => {
+        const f = this.filters();
+        const chips: { key: ColumnFilter; text: string }[] = [];
 
-            default:
-                return alerts;
+        if (f.type) {
+            const label = this.typeOptions.find(o => o.value === f.type)?.label;
+            chips.push({ key: 'type', text: `Tipo: ${label}` });
         }
+        if (f.description.trim()) {
+            chips.push({ key: 'description', text: `Descripción: ${f.description.trim()}` });
+        }
+        if (f.target) {
+            const label = this.targetOptions.find(o => o.value === f.target)?.label;
+            chips.push({ key: 'target', text: `Destino: ${label}` });
+        }
+        if (f.from || f.to) {
+            const range = [
+                f.from && `desde ${this.formatDay(f.from)}`,
+                f.to && `hasta ${this.formatDay(f.to)}`
+            ].filter(Boolean).join(' ');
+            chips.push({ key: 'date', text: `Fecha: ${range}` });
+        }
+
+        return chips;
     });
+
+    // Alertas filtradas según la pestaña y los filtros de columna
+    filteredAlerts = computed(() => {
+        const tab = this.activeTab();
+        const f = this.filters();
+        const term = this.normalize(f.description);
+
+        return this.alerts().filter(alert => {
+            if (tab === 'pending' && alert.isResolved) return false;
+            if (tab === 'resolved' && !alert.isResolved) return false;
+            if (f.type && String(alert.type) !== f.type) return false;
+            if (term && !this.normalize(alert.description).includes(term)) return false;
+            if (f.target === 'space' && !alert.spaceId) return false;
+            if (f.target === 'resource' && !alert.resourceId) return false;
+
+            const day = this.localDay(alert.createdAt);
+            if (f.from && day < f.from) return false;
+            if (f.to && day > f.to) return false;
+
+            return true;
+        });
+    });
+
+    toggleFilter(column: ColumnFilter): void {
+        this.openFilter.update(open => open === column ? null : column);
+    }
+
+    closeFilter(): void {
+        this.openFilter.set(null);
+    }
+
+    setFilter(key: TextFilter, value: string): void {
+        this.filters.update(f => ({ ...f, [key]: value }));
+    }
+
+    pick(key: 'type' | 'target', value: string): void {
+        this.setFilter(key, value);
+        this.closeFilter();
+    }
+
+    hasFilter(column: ColumnFilter): boolean {
+        return this.activeChips().some(chip => chip.key === column);
+    }
+
+    clearFilter(column: ColumnFilter): void {
+        if (column === 'date') {
+            this.filters.update(f => ({ ...f, from: '', to: '' }));
+        } else {
+            this.setFilter(column, '');
+        }
+    }
+
+    clearFilters(): void {
+        this.filters.set({ ...NO_FILTERS });
+        this.closeFilter();
+    }
+
+    // Ignora mayúsculas y tildes al buscar
+    private normalize(text: string): string {
+        return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    // Día local en formato yyyy-mm-dd, el mismo que entrega <input type="date">
+    private localDay(value: string): string {
+        const d = new Date(value);
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    private formatDay(day: string): string {
+        return day.split('-').reverse().join('/');
+    }
 
     showResolveModal = signal(false);
     selectedAlert = signal<Alert | null>(null);

@@ -21,6 +21,11 @@ export class ReservationService {
         return this.http.get<Reservation[]>(`${API_BASE}/mine`)
     }
 
+    /** Reservas que yo creé a nombre de otra persona. */
+    listCreatedForOthers(): Observable<Reservation[]> {
+        return this.http.get<Reservation[]>(`${API_BASE}/mine/for-others`)
+    }
+
     listMyActivity(limit = 5): Observable<ReservationActivityItem[]> {
         return this.http.get<ReservationActivityItem[]>(`${API_BASE}/mine/activity?limit=${limit}`)
     }

@@ -1,19 +1,19 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, computed, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RESERVATION_STATUS_LABELS, Reservation, ReservationDetail } from '../../models/reservation.interface';
 import { ReservationService } from '../../services/reservation.service';
-import { FormsModule } from '@angular/forms';
 import { VoucherModalComponent } from '../../../../shared/components/voucher-modal/voucher-modal.component';
 import { apiErrorMessage } from '../../utils/api-error';
 import { ReservationDetailModalComponent } from '../reservation-detail-modal/reservation-detail-modal.component';
 
-function pseudoCode(id: string): string {
-  return `RSV-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-}
+import { AuthService } from '../../../../core/auth/auth.service';
 
 type StatusFilter = 'all' | 'pending' | 'approved' | 'draft' | 'closed';
+type View = 'mine' | 'others';
+type ColKey = 'turn' | 'requester' | 'space' | 'date' | 'reason';
 const FILTER_KEYS: StatusFilter[] = ['pending', 'approved', 'draft', 'closed'];
+const NO_FILTERS: Record<ColKey, string> = { turn: '', requester: '', space: '', date: '', reason: '' };
 
 function matchesFilter(r: Reservation, f: StatusFilter): boolean {
   switch (f) {
@@ -25,16 +25,23 @@ function matchesFilter(r: Reservation, f: StatusFilter): boolean {
   }
 }
 
+function normalize(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
 @Component({
   selector: 'app-reservation-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, VoucherModalComponent, ReservationDetailModalComponent],
+  imports: [CommonModule, RouterLink, VoucherModalComponent, ReservationDetailModalComponent],
   templateUrl: './reservation-list.html',
-  styleUrl: './reservation-list.scss',
 })
 export class ReservationListComponent implements OnInit {
-  readonly pseudoCode = pseudoCode;
+  private readonly auth = inject(AuthService);
+
   readonly statusLabels = RESERVATION_STATUS_LABELS;
+  /** Solo estos roles pueden reservar a nombre de otra persona. */
+  readonly canActForOthers = (['Coordinator', 'Bienes', 'Admin'] as const).some((r) => this.auth.hasRole(r));
+  readonly view = signal<View>('mine');
   readonly reservations = signal<Reservation[]>([]);
   readonly isLoading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -48,127 +55,125 @@ export class ReservationListComponent implements OnInit {
   // Id de la reserva cuyo voucher se está viendo. null = modal cerrado.
   readonly voucherId = signal<string | null>(null);
 
-  readonly filterLabels: Record<StatusFilter, string> = {
-    all: 'Todas',
-    pending: 'En revisión',
-    approved: 'Aprobadas',
-    draft: 'Borradores',
-    closed: 'Cerradas',
-  };
+  readonly cards: { id: StatusFilter; label: string; desc: string; icon: string; tone: string }[] = [
+    { id: 'all', label: 'Todas', desc: 'Total de solicitudes', icon: 'bi-list', tone: 'icon-all' },
+    { id: 'pending', label: 'En revisión', desc: 'En el flujo', icon: 'bi-clock', tone: 'icon-warn' },
+    { id: 'approved', label: 'Aprobadas', desc: 'Con comprobante', icon: 'bi-check-lg', tone: 'icon-ok' },
+    { id: 'draft', label: 'Borradores', desc: 'Sin enviar', icon: 'bi-pencil', tone: 'icon-all' },
+    { id: 'closed', label: 'Cerradas', desc: 'Rechazadas o canceladas', icon: 'bi-x-lg', tone: 'icon-bad' },
+  ];
 
   readonly filter = signal<StatusFilter>('all');
+  readonly colFilters = signal<Record<ColKey, string>>({ ...NO_FILTERS });
+  readonly openFilter = signal<ColKey | null>(null);
 
-  readonly counts = computed(() => {
-    const rows = this.reservations();
-    return {
-      pending: rows.filter((r) => matchesFilter(r, 'pending')).length,
-      approved: rows.filter((r) => matchesFilter(r, 'approved')).length,
-      draft: rows.filter((r) => matchesFilter(r, 'draft')).length,
-      closed: rows.filter((r) => matchesFilter(r, 'closed')).length,
-    };
-  });
+  readonly columns = computed<{ key: ColKey; label: string; type: 'text' | 'date' }[]>(() => [
+    { key: 'turn', label: 'Turno', type: 'text' },
+    ...(this.view() === 'others' ? [{ key: 'requester' as const, label: 'Solicitante', type: 'text' as const }] : []),
+    { key: 'space', label: 'Espacio', type: 'text' },
+    { key: 'date', label: 'Fecha', type: 'date' },
+    { key: 'reason', label: 'Motivo', type: 'text' },
+  ]);
 
-  readonly reasonQuery = signal('');
+  count(f: StatusFilter): number {
+    return this.reservations().filter((r) => matchesFilter(r, f)).length;
+  }
 
   readonly filtered = computed(() => {
-    const q = this.reasonQuery().trim().toLowerCase();
-    return this.reservations().filter(
-      (r) => matchesFilter(r, this.filter()) && (!q || r.reason.toLowerCase().includes(q))
-    );
+    const f = this.colFilters();
+    const has = (value: string | undefined, q: string) => !q || normalize(value ?? '').includes(normalize(q));
+    return this.reservations().filter((r) =>
+      matchesFilter(r, this.filter()) &&
+      has(r.turn, f.turn) && has(r.requesterName, f.requester) && has(r.spaceName, f.space) &&
+      has(r.reason, f.reason) && (!f.date || r.date.slice(0, 10) === f.date));
   });
 
-  // Cuántas filas se muestran por página.
-  readonly pageSize = 7;
-
-  // Página que el usuario pidió (empieza en 1). Es una signal porque cambia con los clics.
+  readonly pageSize = 10;
   private readonly requestedPage = signal(1);
-
-  // Total de páginas = filas filtradas / 10, redondeado hacia arriba.
-  // Math.max(1, ...) evita "0 páginas" cuando la lista está vacía.
-  // Es computed: se recalcula solo cuando cambia filtered().
-  readonly totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.filtered().length / this.pageSize))
-  );
-
-  // Página realmente mostrada. Si borras la última fila de la última página,
-  // requestedPage quedaría fuera de rango; Math.min la "recorta" a la última
-  // página válida sin necesidad de un effect.
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.pageSize)));
+  // Si la última página se vacía, Math.min la recorta sin necesidad de un effect.
   readonly currentPage = computed(() => Math.min(this.requestedPage(), this.totalPages()));
-
-  // Índice (base 0) de la primera fila de la página actual: página 1 → 0, página 2 → 10...
   readonly firstIndex = computed(() => (this.currentPage() - 1) * this.pageSize);
-
-  // Las filas que se dibujan: un trozo de filtered() con slice(desde, hasta).
-  readonly paged = computed(() =>
-    this.filtered().slice(this.firstIndex(), this.firstIndex() + this.pageSize)
-  );
-
-  // Texto "Mostrando 11–20 de 34".
-  readonly range = computed(() => {
-    const total = this.filtered().length;
-    return {
-      from: total === 0 ? 0 : this.firstIndex() + 1,
-      to: Math.min(this.firstIndex() + this.pageSize, total),
-      total,
-    };
-  });
+  readonly paged = computed(() => this.filtered().slice(this.firstIndex(), this.firstIndex() + this.pageSize));
+  readonly pages = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
 
   goToPage(page: number): void {
-    // Se limita al rango válido por si llega un valor fuera de límites.
     this.requestedPage.set(Math.min(Math.max(1, page), this.totalPages()));
   }
 
-  // Números de página para el paginador.
-  readonly pages = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
-
-  // Panel de embudo abierto (solo uno a la vez).
-  readonly openMenu = signal<'reason' | 'status' | null>(null);
-  toggleMenu(m: 'reason' | 'status'): void { this.openMenu.update((c) => (c === m ? null : m)); }
-  onReason(e: Event): void {
-    this.reasonQuery.set((e.target as HTMLInputElement).value);
+  setFilter(value: StatusFilter): void {
+    this.detailError.set(null);
+    this.actionError.set(null);
     this.requestedPage.set(1);
+    this.filter.set(value);
+  }
+
+  setColumn(key: ColKey, value: string): void {
+    this.colFilters.update((f) => ({ ...f, [key]: value }));
+    this.requestedPage.set(1);
+  }
+
+  toggleColumn(key: ColKey): void {
+    this.openFilter.update((current) => (current === key ? null : key));
   }
 
   clearAllFilters(): void {
     this.filter.set('all');
-    this.reasonQuery.set('');
+    this.colFilters.set({ ...NO_FILTERS });
+    this.openFilter.set(null);
     this.requestedPage.set(1);
   }
-  readonly statusOptions = (['pending', 'approved', 'draft', 'closed'] as const);
 
-  @HostListener('document:click')
-  closeMenus(): void { this.openMenu.set(null); }
-
-  // Si haces clic en la tarjeta que ya está activa, vuelve a mostrar todas.
-  setFilter(value: StatusFilter): void {
+  selectView(view: View): void {
+    if (view === this.view()) return;
+    this.view.set(view);
+    this.clearAllFilters();
     this.detailError.set(null);
     this.actionError.set(null);
-    this.requestedPage.set(1); // al cambiar de filtro, siempre desde la primera página
-    this.filter.update((current) => (current === value ? 'all' : value));
+    this.load();
   }
 
   constructor(private reservationsService: ReservationService, private route: ActivatedRoute) { }
 
   ngOnInit(): void {
-    const estado = this.route.snapshot.queryParamMap.get('estado') as StatusFilter | null;
+    const params = this.route.snapshot.queryParamMap;
+    const estado = params.get('estado') as StatusFilter | null;
     if (estado && FILTER_KEYS.includes(estado)) this.filter.set(estado);
+    if (params.get('tab') === 'others' && this.canActForOthers) this.view.set('others');
 
-    this.reservationsService.listMine().subscribe({
+    this.load();
+  }
+
+  private fetch() {
+    return this.view() === 'others'
+      ? this.reservationsService.listCreatedForOthers()
+      : this.reservationsService.listMine();
+  }
+
+  private load(): void {
+    const view = this.view();
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.reservations.set([]);
+    this.fetch().subscribe({
       next: (reservations) => {
+        if (view !== this.view()) return; // llegó tarde: ya se cambió de pestaña
         this.reservations.set(reservations);
         this.isLoading.set(false);
       },
       error: () => {
-        this.errorMessage.set('No se pudieron cargar tus reservas.');
+        if (view !== this.view()) return;
+        this.errorMessage.set('No se pudieron cargar las reservas.');
         this.isLoading.set(false);
       },
     });
   }
 
   private refresh(): void {
-    this.reservationsService.listMine().subscribe({
-      next: (reservations) => this.reservations.set(reservations),
-      error: (err) => console.error(err), // el aviso visible llega en la tarea 3
+    const view = this.view();
+    this.fetch().subscribe({
+      next: (reservations) => { if (view === this.view()) this.reservations.set(reservations); },
+      error: (err) => console.error(err),
     });
   }
 

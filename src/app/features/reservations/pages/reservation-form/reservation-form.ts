@@ -451,6 +451,11 @@ export class ReservationFormComponent implements OnInit {
     return translations[message] ?? message;
   }
 
+  // Si la reserva es para otra persona, se abre la pestaña donde quedó.
+  private goToList(onBehalfOfUserId: string | null | undefined): void {
+    this.router.navigate(['/reservations'], onBehalfOfUserId ? { queryParams: { tab: 'others' } } : {});
+  }
+
   save(shouldSubmit: boolean): void {
     const selectedDate = this.form.controls.date.value;
 
@@ -501,12 +506,12 @@ export class ReservationFormComponent implements OnInit {
     write$.subscribe({
       next: (saved) => {
         if (!shouldSubmit) {
-          this.router.navigate(['/reservations']);
+          this.goToList(request.onBehalfOfUserId);
           return;
         }
 
         this.reservationsService.submit(saved.id, raw.reason!).subscribe({
-          next: () => this.router.navigate(['/reservations']),
+          next: () => this.goToList(request.onBehalfOfUserId),
           error: (err) => {
             this.isSubmitting.set(false);
 

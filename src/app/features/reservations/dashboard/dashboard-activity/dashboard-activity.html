@@ -18,7 +18,7 @@
           @if (item.spaceName) { <span class="activity-space">· {{ item.spaceName }}</span> }
         </p>
         <div class="activity-foot">
-          <span class="voucher-code">{{ rsvCode(item.reservationId) }}</span>
+          <span class="voucher-code">{{ item.turn }}</span>
           <span class="activity-time">{{ timeAgo(item.changeDate) }}</span>
         </div>
       </div>

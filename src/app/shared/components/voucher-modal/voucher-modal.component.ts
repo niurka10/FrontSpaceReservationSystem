@@ -47,8 +47,8 @@ export class VoucherModalComponent implements OnInit {
     this.errorMessage.set(null);
 
     const id = this.reservationId();
-    // Mismo código "RSV-XXXXXXXX" que ven en las tablas y en el ticket.
-    const code = `RSV-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+    // Turno de la reserva, el mismo que ven en las tablas y en el ticket.
+    const code = this.detail()?.turn ?? id.slice(0, 8);
 
     this.voucherService.downloadPdf(id).subscribe({
       next: (blob) => {

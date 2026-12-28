@@ -1,0 +1,11 @@
+/* Alta y edición de usuarios (solo Admin): dos columnas por secciones. */
+div.modal-backdrop > div.modal-card:has(.user-form--sections) { width: min(680px, 94vw); max-width: none; max-height: 92vh; overflow-y: auto; }
+div.modal-card form.user-form.user-form--sections {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; align-items: start;
+  .form-section { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding-bottom: 6px; border-bottom: 1px solid #cfe0ec; color: #07456a; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+  .field { margin: 0; min-width: 0; }
+  .field--full, .field-row, > small { grid-column: 1 / -1; }
+  input, select { width: 100%; box-sizing: border-box; }
+  .email-group input { flex: 1; min-width: 0; }
+  @media (max-width: 600px) { grid-template-columns: 1fr; }
+}

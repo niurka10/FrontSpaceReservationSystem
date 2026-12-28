@@ -308,10 +308,11 @@
     <div class="alert-error">{{ modalError() }}</div>
     }
 
-    <form [formGroup]="userForm" class="user-form">
+    <form [formGroup]="userForm" class="user-form user-form--sections">
+      <h3 class="form-section"><i class="bi bi-person" aria-hidden="true"></i> Datos personales</h3>
       <div class="field">
         <label for="name">Nombre *</label>
-        <input id="name" type="text" formControlName="name" />
+        <input id="name" type="text" formControlName="name" placeholder="Nombres" />
         @if (userForm.controls.name.invalid && userForm.controls.name.touched) {
         <small class="field-error">Ingresa un nombre válido (mínimo 3 letras).</small>
         }
@@ -319,7 +320,7 @@
 
       <div class="field">
         <label for="lastName">Apellido *</label>
-        <input id="lastName" type="text" formControlName="lastName" />
+        <input id="lastName" type="text" formControlName="lastName" placeholder="Apellidos" />
         @if (userForm.controls.lastName.invalid && userForm.controls.lastName.touched) {
         <small class="field-error">Ingresa un apellido válido (mínimo 3 letras).</small>
         }
@@ -327,15 +328,24 @@
 
       <div class="field">
         <label for="identificationNumber">Cédula *</label>
-        <input id="identificationNumber" type="text" formControlName="identificationNumber" />
+        <input id="identificationNumber" type="text" formControlName="identificationNumber" inputmode="numeric" maxlength="10" placeholder="10 dígitos" />
         @if (userForm.controls.identificationNumber.invalid && userForm.controls.identificationNumber.touched) {
         <small class="field-error">Ingresa una cédula de 10 dígitos.</small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="phone">Teléfono *</label>
+        <input id="phone" type="text" formControlName="phone" inputmode="numeric" maxlength="10" placeholder="10 dígitos" />
+        @if (userForm.controls.phone.invalid && userForm.controls.phone.touched) {
+        <small class="field-error">Debe tener 10 dígitos, solo números.</small>
         }
       </div>
 
       <!-- Correo y contraseña solo existen al crear: el correo es la
              identidad de login y no se edita; la contraseña no se toca aquí. -->
       @if (m.mode === 'create') {
+      <h3 class="form-section"><i class="bi bi-key" aria-hidden="true"></i> Cuenta de acceso</h3>
       <div class="field">
         <label for="emailUser">Correo institucional *</label>
         <div class="email-group">
@@ -357,15 +367,8 @@
       </div>
       }
 
-      <div class="field">
-        <label for="phone">Teléfono *</label>
-        <input id="phone" type="text" formControlName="phone" />
-        @if (userForm.controls.phone.invalid && userForm.controls.phone.touched) {
-        <small class="field-error">Debe tener 10 dígitos, solo números.</small>
-        }
-      </div>
-
-      <div class="field">
+      <h3 class="form-section"><i class="bi bi-mortarboard" aria-hidden="true"></i> Rol y carrera</h3>
+      <div class="field field--full">
         <label for="role">Rol *</label>
         <select id="role" formControlName="role" (change)="onRoleChange()">
           @for (r of roleOptions; track r.value) {

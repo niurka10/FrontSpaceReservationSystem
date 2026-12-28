@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from "@angular/core";
+import { Component, OnInit, inject, signal } from "@angular/core";
 import { Reservation } from "../../models/reservation.interface";
 import { ReservationService } from "../../services/reservation.service";
 import { apiErrorMessage } from "../../utils/api-error";
@@ -8,11 +8,13 @@ import { VoucherModalComponent } from "../../../../shared/components/voucher-mod
 import { DashboardUpcomingComponent } from "../dashboard-upcoming/dashboard-upcoming";
 import { DashboardWeekComponent } from "../dashboard-week/dashboard-week";
 import { DashboardActivityComponent } from "../dashboard-activity/dashboard-activity";
+import { DashboardCatalogComponent } from "../dashboard-catalog/dashboard-catalog";
+import { AuthService } from "../../../../core/auth/auth.service";
 
 @Component({
     selector: 'app-dashboard-student',
     standalone: true,
-    imports: [DashboardGreetingComponent, DashboardKpisComponent, DashboardUpcomingComponent, VoucherModalComponent, DashboardWeekComponent, DashboardActivityComponent],
+    imports: [DashboardGreetingComponent, DashboardKpisComponent, DashboardUpcomingComponent, VoucherModalComponent, DashboardWeekComponent, DashboardActivityComponent, DashboardCatalogComponent],
     templateUrl: './dashboard-student.html',
     styleUrl: './dashboard-student.scss'
 })
@@ -22,6 +24,10 @@ export class DashboardStudentComponent implements OnInit {
     readonly isLoading = signal(true);
     readonly loadError = signal<string | null>(null);
     readonly voucherId = signal<string | null>(null);
+
+    private readonly auth = inject(AuthService);
+    // El carrusel de espacios y recursos es para estudiantes y docentes.
+    readonly showCatalog = this.auth.hasRole('Student') || this.auth.hasRole('Teacher');
 
     constructor(private reservationService: ReservationService) { }
 

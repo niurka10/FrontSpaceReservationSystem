@@ -28,7 +28,7 @@
         <div class="upcoming-foot">
           <div class="code">
             <span class="code-label">Voucher</span>
-            <span class="voucher-code">{{ rsvCode(r.id) }}</span>
+            <span class="voucher-code">{{ r.turn }}</span>
           </div>
           <button type="button" class="btn-voucher" (click)="voucher.emit(r.id)">
             <i class="bi bi-receipt" aria-hidden="true"></i> Ver voucher

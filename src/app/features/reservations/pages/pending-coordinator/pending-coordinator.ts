@@ -14,10 +14,6 @@ interface ActionState {
     isSaving: boolean;
 }
 
-function pseudoCode(id: string): string {
-    return `RSV-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-}
-
 @Component({
     selector: 'app-pending-coordinator',
     standalone: true,
@@ -27,7 +23,6 @@ function pseudoCode(id: string): string {
 })
 export class PendingCoordinatorComponent implements OnInit {
     readonly statusLabels = RESERVATION_STATUS_LABELS;
-    readonly pseudoCode = pseudoCode;
     readonly selectedDetail = signal<ReservationDetail | null>(null);
     readonly isLoadingDetail = signal(false);
 

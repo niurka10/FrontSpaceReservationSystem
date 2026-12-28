@@ -12,24 +12,6 @@ export interface LoginRequest {
   password: string;
 }
 
-// El backend NO tiene JsonStringEnumConverter configurado, así que RoleCode
-// viaja como número, no como string. Ver Domain.Enums.RoleCode.
-export enum RegisterRoleCode {
-  Student = 1,
-  Teacher = 2,
-}
-
-export interface RegisterRequest {
-  name: string;
-  lastName: string;
-  email: string;
-  password: string;
-  phone: string;
-  identificationNumber: string;
-  requestedRole: number;
-  careerId?: string;
-}
-
 // Forma real que llega del backend en /api/auth/login y /api/auth/register.
 // OJO: NO vienen envueltas en { data: ... }, llegan directas.
 export interface RawAuthResponse {

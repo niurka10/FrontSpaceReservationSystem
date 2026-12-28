@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from "@angular/core";
-import { AuthUser, DecodedToken,  JWT_CLAIMS,   LoginRequest,  RawAuthResponse, RegisterRequest } from "./models/auth.model";
+import { AuthUser, DecodedToken,  JWT_CLAIMS,   LoginRequest,  RawAuthResponse } from "./models/auth.model";
 import { Observable, tap } from "rxjs";
 import { HttpClient } from "@angular/common/http";
 import { Router } from "@angular/router";
@@ -21,12 +21,6 @@ export class AuthService {
 
     login(request: LoginRequest): Observable<RawAuthResponse> {
         return this.http.post<RawAuthResponse>(`${API_BASE}/login`, request).pipe(
-            tap((response) => this.handleAuthSuccess(response))
-        );
-    }
-
-    register(request: RegisterRequest): Observable<RawAuthResponse> {
-        return this.http.post<RawAuthResponse>(`${API_BASE}/register`, request).pipe(
             tap((response) => this.handleAuthSuccess(response))
         );
     }

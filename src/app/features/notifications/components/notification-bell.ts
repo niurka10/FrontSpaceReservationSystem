@@ -1,6 +1,8 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, interval, merge, Observable } from 'rxjs';
 
 import {
   NotificationService,
@@ -9,6 +11,18 @@ import {
 
 import { AlertService } from '../../alerts/services/alert.service';
 import { Alert } from '../../alerts/models/alert.interface';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ReservationService } from '../../reservations/services/reservation.service';
+import { Reservation, ReservationStatus } from '../../reservations/models/reservation.interface';
+
+// Bandeja de reservas que un rol tiene por revisar.
+interface Inbox {
+  route: string;
+  status: ReservationStatus;
+  role: 'Coordinator' | 'Vicerrector' | 'Bienes';
+  action: string;
+  load: () => Observable<Reservation[]>;
+}
 
 @Component({
   selector: 'app-notification-bell',
@@ -22,6 +36,29 @@ export class NotificationBellComponent implements OnInit {
   private notificationService = inject(NotificationService);
   private alertService = inject(AlertService);
   private router = inject(Router);
+  private authService = inject(AuthService);
+  private reservationService = inject(ReservationService);
+  private destroyRef = inject(DestroyRef);
+
+  // El admin puede atender las tres bandejas, así que ve las tres.
+  private readonly inboxes: Inbox[] = ([
+    { route: '/reservations/pending-coordinator', status: 'PendingCoordinator', role: 'Coordinator',
+      action: 'revisar', load: () => this.reservationService.listForMyCareer() },
+    { route: '/reservations/pending-vicerrector', status: 'PendingVicerrector', role: 'Vicerrector',
+      action: 'autorizar', load: () => this.reservationService.listForVicerrector() },
+    { route: '/reservations/pending-assets', status: 'PendingAssets', role: 'Bienes',
+      action: 'asignar', load: () => this.reservationService.listForAssets() },
+  ] as Inbox[]).filter(inbox => this.authService.hasRole(inbox.role, 'Admin'));
+
+  private pendingCounts = signal<Record<string, number>>({});
+
+  pendingItems = computed(() => this.inboxes
+    .map(inbox => {
+      const count = this.pendingCounts()[inbox.route] ?? 0;
+      const noun = count === 1 ? 'solicitud pendiente' : 'solicitudes pendientes';
+      return { route: inbox.route, count, text: `${count} ${noun} de ${inbox.action}` };
+    })
+    .filter(item => item.count > 0));
 
   notifications = signal<Notification[]>([]);
   alerts = signal<Alert[]>([]);
@@ -56,14 +93,50 @@ export class NotificationBellComponent implements OnInit {
     )
   );
 
+  // Número de la campana: solicitudes por revisar más avisos sin leer.
+  badgeCount = computed(() =>
+    this.pendingItems().reduce((total, item) => total + item.count, 0)
+    + this.unreadNotifications().length
+  );
+
   // "Tu reporte fue atendido" es el texto de los avisos anteriores
   private isResolution(notification: Notification): boolean {
     return /^Tu (alerta fue resuelta|reporte fue atendido)/.test(notification.message);
   }
 
   ngOnInit(): void {
+    this.refresh();
+
+    // Se actualiza al cambiar de pantalla y cada minuto
+    merge(
+      this.router.events.pipe(filter(event => event instanceof NavigationEnd)),
+      interval(60_000)
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refresh());
+  }
+
+  private refresh(): void {
     this.loadNotifications();
     this.loadAlerts();
+    this.loadPending();
+  }
+
+  private loadPending(): void {
+    for (const inbox of this.inboxes) {
+      inbox.load().subscribe({
+        next: rows => this.pendingCounts.update(counts => ({
+          ...counts,
+          [inbox.route]: rows.filter(r => r.currentStatus === inbox.status).length
+        })),
+        error: err => console.error('Error al contar solicitudes pendientes:', err)
+      });
+    }
+  }
+
+  openInbox(route: string): void {
+    this.showNotifications.set(false);
+    this.router.navigate([route]);
   }
 
   loadNotifications(): void {
@@ -101,8 +174,7 @@ export class NotificationBellComponent implements OnInit {
 
     // Al abrir se traen los avisos nuevos
     if (this.showNotifications()) {
-      this.loadNotifications();
-      this.loadAlerts();
+      this.refresh();
     }
   }
 
@@ -111,6 +183,11 @@ export class NotificationBellComponent implements OnInit {
   ): void {
 
     const goToAlert = () => {
+
+      if (!notification.alertId) {
+        this.openReservations(notification);
+        return;
+      }
 
       if (notification.alertId) {
 
@@ -161,6 +238,20 @@ export class NotificationBellComponent implements OnInit {
         }
 
       });
+  }
+
+  // Avisos de reservas: la cancelada lleva al revisor a su bandeja; el resto, a las reservas.
+  private openReservations(notification: Notification): void {
+    this.showNotifications.set(false);
+
+    const inbox = this.inboxes[0];
+    if (inbox && notification.message.includes('cancelada por el solicitante')) {
+      this.router.navigate([inbox.route]);
+      return;
+    }
+
+    const createdForOther = notification.message.includes('que creaste');
+    this.router.navigate(['/reservations'], createdForOther ? { queryParams: { tab: 'others' } } : {});
   }
 
   getNotificationMessage(

@@ -8,9 +8,9 @@
 
         <span class="bell-icon">🔔</span>
 
-        @if (unreadNotifications().length > 0) {
+        @if (badgeCount() > 0) {
             <span class="notification-badge">
-                {{ unreadNotifications().length }}
+                {{ badgeCount() }}
             </span>
         }
 
@@ -28,7 +28,13 @@
 
             <div class="notification-body">
 
-                @if (visibleNotifications().length === 0) {
+                @for (item of pendingItems(); track item.route) {
+                    <div class="notification-item unread" role="button" (click)="openInbox(item.route)">
+                        <div class="notification-message">{{ item.text }}</div>
+                    </div>
+                }
+
+                @if (visibleNotifications().length === 0 && pendingItems().length === 0) {
 
                     <p class="empty-notifications">
                         No tienes notificaciones.

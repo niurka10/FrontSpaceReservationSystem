@@ -1,16 +1,14 @@
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="mb-1">Alertas</h2>
-            <p class="text-muted mb-0">
-                Gestión de incidencias reportadas en espacios y recursos.
-            </p>
-        </div>
+<div class="ui">
+<div class="page">
+  <div class="page-header row-head">
+    <div>
+      <h1>Alertas</h1>
+      <p>Gestión de incidencias reportadas en espacios y recursos.</p>
+    </div>
+    <button type="button" class="btn-new" (click)="create()">+ Nueva alerta</button>
+  </div>
 
-        <div class="d-flex align-items-center gap-3">
-
-            <!-- Campanita -->
-            <!--<div class="position-relative">
+  <!--<div class="position-relative">
                 <button type="button" class="btn btn-light position-relative" (click)="toggleNotifications()">
                     🔔
                     @if (unreadNotifications().length > 0) {
@@ -63,356 +61,222 @@
                 }
             </div> -->
 
-            <button class="btn btn-primary" (click)="create()">
-                + Nueva alerta
-            </button>
-        </div>
-    </div>
+  @if (loading()) {
+  <div class="state-card" role="status"><div class="loader"></div><p>Cargando alertas...</p></div>
+  } @else if (error()) {
+  <div class="alert-error" role="alert">{{ error() }}</div>
+  } @else {
 
-    @if (loading()) {
+  @if (canResolve()) {
+  <div class="res-tabs auto">
+    <button type="button" class="res-tab" [class.active]="activeTab() === 'pending'" (click)="setTab('pending')">
+      <span class="res-tab-icon icon-warn"><i class="bi bi-clock" aria-hidden="true"></i></span>
+      <span class="res-tab-info">
+        <span class="res-tab-title">Pendientes</span>
+        <span class="res-tab-desc">Incidencias por atender</span>
+      </span>
+      <span class="res-tab-count">{{ alerts().filter(a => !a.isResolved).length }}</span>
+    </button>
+    <button type="button" class="res-tab" [class.active]="activeTab() === 'resolved'" (click)="setTab('resolved')">
+      <span class="res-tab-icon icon-ok"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+      <span class="res-tab-info">
+        <span class="res-tab-title">Resueltas</span>
+        <span class="res-tab-desc">Incidencias solucionadas</span>
+      </span>
+      <span class="res-tab-count">{{ alerts().filter(a => a.isResolved).length }}</span>
+    </button>
+    <button type="button" class="res-tab" [class.active]="activeTab() === 'all'" (click)="setTab('all')">
+      <span class="res-tab-icon icon-all"><i class="bi bi-list" aria-hidden="true"></i></span>
+      <span class="res-tab-info">
+        <span class="res-tab-title">Todas</span>
+        <span class="res-tab-desc">Total de incidencias</span>
+      </span>
+      <span class="res-tab-count">{{ alerts().length }}</span>
+    </button>
+  </div>
+  }
 
-    <div class="text-center py-5">
-        <p>Cargando alertas...</p>
-    </div>
+  @if (activeChips().length > 0) {
+  <div class="filter-bar">
+    @for (chip of activeChips(); track chip.key) {
+    <span class="filter-chip">
+      {{ chip.text }}
+      <button type="button" aria-label="Quitar filtro" (click)="clearFilter(chip.key)">×</button>
+    </span>
     }
+    <button type="button" class="btn-cancel btn-clear" (click)="clearFilters()">Limpiar filtros</button>
+  </div>
+  }
 
-    @else if (error()) {
-    <div class="alert alert-danger">
-        {{ error() }}
+  @if (filteredAlerts().length === 0 && activeChips().length === 0) {
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-bell" aria-hidden="true"></i></div>
+    <h3>
+      @if (activeTab() === 'pending') {
+      No hay alertas pendientes.
+      } @else if (activeTab() === 'resolved') {
+      No hay alertas resueltas.
+      } @else {
+      No existen alertas registradas.
+      }
+    </h3>
+  </div>
+  } @else {
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <div class="th-inner">
+                <span>Tipo</span>
+                <button type="button" class="th-filter" [class.active]="hasFilter('type')" aria-label="Filtrar por tipo"
+                  [attr.aria-expanded]="openFilter() === 'type'" (click)="toggleFilter('type')">
+                  <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                </button>
+              </div>
+              @if (openFilter() === 'type') {
+              <div class="filter-backdrop" (click)="closeFilter()"></div>
+              <div class="filter-popover popover-narrow" role="dialog" aria-label="Filtrar tipo" (keydown.escape)="closeFilter()">
+                <span class="filter-title">Filtrar tipo</span>
+                <div class="opt-list">
+                  @for (o of typeOptions; track o.value) {
+                  <button type="button" class="opt" [class.selected]="filters().type === o.value"
+                    (click)="pick('type', o.value)">{{ o.label }}</button>
+                  }
+                </div>
+              </div>
+              }
+            </th>
+            <th>
+              <div class="th-inner">
+                <span>Descripción</span>
+                <button type="button" class="th-filter" [class.active]="hasFilter('description')" aria-label="Filtrar por descripción"
+                  [attr.aria-expanded]="openFilter() === 'description'" (click)="toggleFilter('description')">
+                  <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                </button>
+              </div>
+              @if (openFilter() === 'description') {
+              <div class="filter-backdrop" (click)="closeFilter()"></div>
+              <div class="filter-popover" role="dialog" aria-label="Filtrar descripción" (keydown.escape)="closeFilter()">
+                <span class="filter-title">Filtrar descripción</span>
+                <div class="filter-input">
+                  <input type="text" autocomplete="off" placeholder="Texto de la descripción..."
+                    [value]="filters().description" (input)="setFilter('description', $any($event.target).value)"
+                    (keydown.enter)="closeFilter()" />
+                </div>
+              </div>
+              }
+            </th>
+            <th>
+              <div class="th-inner">
+                <span>Destino</span>
+                <button type="button" class="th-filter" [class.active]="hasFilter('target')" aria-label="Filtrar por destino"
+                  [attr.aria-expanded]="openFilter() === 'target'" (click)="toggleFilter('target')">
+                  <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                </button>
+              </div>
+              @if (openFilter() === 'target') {
+              <div class="filter-backdrop" (click)="closeFilter()"></div>
+              <div class="filter-popover popover-narrow" role="dialog" aria-label="Filtrar destino" (keydown.escape)="closeFilter()">
+                <span class="filter-title">Filtrar destino</span>
+                <div class="opt-list">
+                  @for (o of targetOptions; track o.value) {
+                  <button type="button" class="opt" [class.selected]="filters().target === o.value"
+                    (click)="pick('target', o.value)">{{ o.label }}</button>
+                  }
+                </div>
+              </div>
+              }
+            </th>
+            <th>
+              <div class="th-inner">
+                <span>Fecha</span>
+                <button type="button" class="th-filter" [class.active]="hasFilter('date')" aria-label="Filtrar por fecha"
+                  [attr.aria-expanded]="openFilter() === 'date'" (click)="toggleFilter('date')">
+                  <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                </button>
+              </div>
+              @if (openFilter() === 'date') {
+              <div class="filter-backdrop" (click)="closeFilter()"></div>
+              <div class="filter-popover popover-narrow popover-right" role="dialog" aria-label="Filtrar fecha" (keydown.escape)="closeFilter()">
+                <span class="filter-title">Filtrar fecha</span>
+                <label class="filter-label">Desde
+                  <input type="date" class="date-input" [value]="filters().from"
+                    (input)="setFilter('from', $any($event.target).value)" />
+                </label>
+                <label class="filter-label">Hasta
+                  <input type="date" class="date-input" [value]="filters().to"
+                    (input)="setFilter('to', $any($event.target).value)" />
+                </label>
+              </div>
+              }
+            </th>
+            <th>Estado</th>
+            @if (canResolve()) {
+            <th class="col-actions">Acciones</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (alert of filteredAlerts(); track alert.id) {
+          <tr [class.alert-selected]="alert.id === selectedAlertId()">
+            <td>
+              @switch (alert.type) {
+              @case (1) { Daño }
+              @case (2) { No disponible }
+              @case (3) { Mantenimiento }
+              @case (4) { Incidencia }
+              @case (5) { Otro }
+              }
+            </td>
+            <td class="col-description">{{ alert.description }}</td>
+            <td>
+              @if (alert.spaceId && alert.resourceId) {
+              Espacio y recurso
+              } @else if (alert.spaceId) {
+              Espacio
+              } @else if (alert.resourceId) {
+              Recurso
+              }
+            </td>
+            <td>{{ alert.createdAt | date:'dd/MM/yyyy' }}</td>
+            <td>
+              <span class="status-badge" [attr.data-status]="alert.isResolved ? 'Approved' : null">
+                {{ alert.isResolved ? 'Resuelta' : 'Pendiente' }}
+              </span>
+            </td>
+            @if (canResolve()) {
+            <td class="actions-cell">
+              <button type="button" class="icon-btn icon-btn--view" title="Ver detalle" aria-label="Ver detalle"
+                (click)="openDetailModal(alert)"><i class="bi bi-eye" aria-hidden="true"></i></button>
+              @if (!alert.isResolved) {
+              <button type="button" class="icon-btn icon-btn--accept" title="Resolver" aria-label="Resolver"
+                (click)="openResolveModal(alert)"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+              }
+            </td>
+            }
+          </tr>
+          } @empty {
+          <tr>
+            <td [attr.colspan]="canResolve() ? 6 : 5">
+              <div class="empty-state">
+                <h3>Sin resultados</h3>
+                <p>Ninguna alerta coincide con los filtros.</p>
+                <button type="button" class="btn-cancel" (click)="clearFilters()">Limpiar filtros</button>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
     </div>
-    }
-    @else {
-    @if (canResolve()) {
-
-    <!-- PESTAÑAS DE ALERTAS -->
-    <div class="alert-tabs mb-4">
-        <button type="button" class="alert-tab" [class.active]="activeTab() === 'pending'" (click)="setTab('pending')">
-            <div class="alert-tab-content">
-                <div class="alert-tab-icon pending-icon">
-                    <span>!</span>
-                </div>
-                <div class="alert-tab-info">
-                    <span class="alert-tab-title">
-                        Pendientes
-                    </span>
-                    <span class="alert-tab-description">
-                        Incidencias por atender
-                    </span>
-                </div>
-                <span class="alert-tab-count pending-count">
-                    {{ alerts().filter(a => !a.isResolved).length }}
-                </span>
-            </div>
-        </button>
-
-
-        <button type="button" class="alert-tab" [class.active]="activeTab() === 'resolved'"
-            (click)="setTab('resolved')">
-
-            <div class="alert-tab-content">
-
-                <div class="alert-tab-icon resolved-icon">
-                    <span>✓</span>
-                </div>
-
-                <div class="alert-tab-info">
-                    <span class="alert-tab-title">
-                        Resueltas
-                    </span>
-
-                    <span class="alert-tab-description">
-                        Incidencias solucionadas
-                    </span>
-                </div>
-
-                <span class="alert-tab-count resolved-count">
-                    {{ alerts().filter(a => a.isResolved).length }}
-                </span>
-
-            </div>
-
-        </button>
-
-
-        <button type="button" class="alert-tab" [class.active]="activeTab() === 'all'" (click)="setTab('all')">
-
-            <div class="alert-tab-content">
-
-                <div class="alert-tab-icon all-icon">
-                    <span>≡</span>
-                </div>
-
-                <div class="alert-tab-info">
-                    <span class="alert-tab-title">
-                        Todas
-                    </span>
-
-                    <span class="alert-tab-description">
-                        Total de incidencias
-                    </span>
-                </div>
-
-                <span class="alert-tab-count all-count">
-                    {{ alerts().length }}
-                </span>
-
-            </div>
-
-        </button>
-
-    </div>
-
-    }
-
-
-    <!-- FILTROS ACTIVOS -->
-    @if (activeChips().length > 0) {
-    <div class="filter-bar">
-        @for (chip of activeChips(); track chip.key) {
-        <span class="filter-chip">
-            {{ chip.text }}
-            <button type="button" aria-label="Quitar filtro" (click)="clearFilter(chip.key)">×</button>
-        </span>
-        }
-        <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">Limpiar filtros</button>
-    </div>
-    }
-
-    <!-- CONTENIDO DE LA PESTAÑA -->
-    @if (filteredAlerts().length === 0 && activeChips().length === 0) {
-    <div class="alert alert-info">
-        @if (activeTab() === 'pending') {
-        No hay alertas pendientes.
-        } @else if (activeTab() === 'resolved') {
-        No hay alertas resueltas.
-        } @else {
-        No existen alertas registradas.
-        }
-    </div>
-    } @else {
-    <div class="card shadow-sm" [class.filter-open]="openFilter()">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>
-                                <div class="th-inner">
-                                    <span>Tipo</span>
-                                    <button type="button" class="th-filter" [class.active]="hasFilter('type')"
-                                        aria-label="Filtrar por tipo"
-                                        [attr.aria-expanded]="openFilter() === 'type'" (click)="toggleFilter('type')">
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-                                            <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                @if (openFilter() === 'type') {
-                                <div class="filter-backdrop" (click)="closeFilter()"></div>
-                                <div class="filter-popover" role="dialog" aria-label="Filtrar tipo"
-                                    (keydown.escape)="closeFilter()">
-                                    <span class="filter-title">Filtrar tipo</span>
-                                    <div class="opt-list">
-                                        @for (o of typeOptions; track o.value) {
-                                        <button type="button" class="opt" [class.selected]="filters().type === o.value"
-                                            (click)="pick('type', o.value)">
-                                            {{ o.label }}
-                                        </button>
-                                        }
-                                    </div>
-                                </div>
-                                }
-                            </th>
-                            <th>
-                                <div class="th-inner">
-                                    <span>Descripción</span>
-                                    <button type="button" class="th-filter" [class.active]="hasFilter('description')"
-                                        aria-label="Filtrar por descripción"
-                                        [attr.aria-expanded]="openFilter() === 'description'" (click)="toggleFilter('description')">
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-                                            <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                @if (openFilter() === 'description') {
-                                <div class="filter-backdrop" (click)="closeFilter()"></div>
-                                <div class="filter-popover" role="dialog" aria-label="Filtrar descripción"
-                                    (keydown.escape)="closeFilter()">
-                                    <span class="filter-title">Filtrar descripción</span>
-                                    <input type="text" class="form-control form-control-sm" autocomplete="off"
-                                        placeholder="Texto de la descripción..." [value]="filters().description"
-                                        (input)="setFilter('description', $any($event.target).value)"
-                                        (keydown.enter)="closeFilter()" />
-                                </div>
-                                }
-                            </th>
-                            <th>
-                                <div class="th-inner">
-                                    <span>Destino</span>
-                                    <button type="button" class="th-filter" [class.active]="hasFilter('target')"
-                                        aria-label="Filtrar por destino"
-                                        [attr.aria-expanded]="openFilter() === 'target'" (click)="toggleFilter('target')">
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-                                            <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                @if (openFilter() === 'target') {
-                                <div class="filter-backdrop" (click)="closeFilter()"></div>
-                                <div class="filter-popover" role="dialog" aria-label="Filtrar destino"
-                                    (keydown.escape)="closeFilter()">
-                                    <span class="filter-title">Filtrar destino</span>
-                                    <div class="opt-list">
-                                        @for (o of targetOptions; track o.value) {
-                                        <button type="button" class="opt" [class.selected]="filters().target === o.value"
-                                            (click)="pick('target', o.value)">
-                                            {{ o.label }}
-                                        </button>
-                                        }
-                                    </div>
-                                </div>
-                                }
-                            </th>
-                            <th>
-                                <div class="th-inner">
-                                    <span>Fecha</span>
-                                    <button type="button" class="th-filter" [class.active]="hasFilter('date')"
-                                        aria-label="Filtrar por fecha"
-                                        [attr.aria-expanded]="openFilter() === 'date'" (click)="toggleFilter('date')">
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-                                            <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                @if (openFilter() === 'date') {
-                                <div class="filter-backdrop" (click)="closeFilter()"></div>
-                                <div class="filter-popover popover-right" role="dialog" aria-label="Filtrar fecha"
-                                    (keydown.escape)="closeFilter()">
-                                    <span class="filter-title">Filtrar fecha</span>
-                                    <label class="filter-label">Desde
-                                        <input type="date" class="form-control form-control-sm" [value]="filters().from"
-                                            (input)="setFilter('from', $any($event.target).value)" />
-                                    </label>
-                                    <label class="filter-label">Hasta
-                                        <input type="date" class="form-control form-control-sm" [value]="filters().to"
-                                            (input)="setFilter('to', $any($event.target).value)" />
-                                    </label>
-                                </div>
-                                }
-                            </th>
-                            <th>Estado</th>
-
-                            @if (canResolve()) {
-                            <th class="text-end">
-                                Acciones
-                            </th>
-                            }
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        @for (
-                        alert of filteredAlerts();
-                        track alert.id
-                        ) {
-
-                        <tr [class.alert-selected]="alert.id === selectedAlertId()">
-                            <td>
-                                @switch (alert.type) {
-                                @case (1) {
-                                Daño
-                                }
-                                @case (2) {
-                                No disponible
-                                }
-                                @case (3) {
-                                Mantenimiento
-                                }
-                                @case (4) {
-                                Incidencia
-                                }
-                                @case (5) {
-                                Otro
-                                }
-                                }
-                            </td>
-
-                            <td>
-                                {{ alert.description }}
-                            </td>
-
-                            <td>
-                                @if (alert.spaceId && alert.resourceId) {
-                                Espacio y recurso
-                                } @else if (alert.spaceId) {
-                                Espacio
-                                } @else if (alert.resourceId) {
-                                Recurso
-                                }
-                            </td>
-
-                            <td>
-                                {{ alert.createdAt | date:'dd/MM/yyyy' }}
-                            </td>
-
-                            <td>
-                                @if (alert.isResolved) {
-                                <span class="badge bg-success">
-                                    Resuelta
-                                </span>
-                                } @else {
-                                <span class="badge bg-warning text-dark">
-                                    Pendiente
-                                </span>
-                                }
-                            </td>
-
-                            @if (canResolve()) {
-                            <td class="text-end">
-                                <div class="d-flex justify-content-end gap-2">
-
-                                    <button type="button" class="btn btn-sm btn-outline-primary" title="Ver detalle"
-                                        (click)="openDetailModal(alert)">
-                                        👁️
-                                    </button>
-
-                                    @if (!alert.isResolved) {
-                                    <button type="button" class="btn btn-sm btn-outline-success"
-                                        (click)="openResolveModal(alert)">
-                                        Resolver
-                                    </button>
-                                    } @else {
-                                    <span class="text-muted align-self-center">
-                                        Resuelta
-                                    </span>
-                                    }
-
-                                </div>
-                            </td>
-                            }
-                        </tr>
-                        } @empty {
-                        <tr>
-                            <td class="text-center text-muted" [attr.colspan]="canResolve() ? 6 : 5">
-                                Ninguna alerta coincide con los filtros.
-                            </td>
-                        </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    }
-    }
+  </div>
+  }
+  }
 </div>
+</div>
+
 
 <!-- MODAL RESOLVER -->
 @if (showResolveModal()) {

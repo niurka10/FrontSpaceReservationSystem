@@ -63,6 +63,8 @@ export interface Reservation{
   spaceId: string | null;
   requesterName?: string;
   requesterRole?: string;
+  /** Cédula del solicitante; solo llega en el listado de Autorizaciones. */
+  requesterIdentification?: string | null;
   spaceName?: string;
   careerName?: string;
   canDelete?: boolean;

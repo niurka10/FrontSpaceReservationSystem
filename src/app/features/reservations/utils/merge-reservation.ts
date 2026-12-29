@@ -11,6 +11,7 @@ export function mergeReservation(current: Reservation, updated: Reservation): Re
         ...updated,
         requesterName: updated.requesterName ?? current.requesterName,
         requesterRole: updated.requesterRole ?? current.requesterRole,
+        requesterIdentification: updated.requesterIdentification ?? current.requesterIdentification,
         careerName: updated.careerName ?? current.careerName,
         // El nombre del espacio solo se conserva si el espacio NO cambió.
         spaceName:

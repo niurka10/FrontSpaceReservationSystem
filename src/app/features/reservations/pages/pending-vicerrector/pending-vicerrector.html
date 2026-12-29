@@ -116,7 +116,7 @@
               (click)="clearFilter(chip.key)">×</button>
           </div>
         }
-        <button type="button" class="link-btn" (click)="clearAllFilters()">Limpiar todo</button>
+        <button type="button" class="btn-cancel btn-clear" (click)="clearAllFilters()">Limpiar filtros</button>
       </div>
     }
 
@@ -158,22 +158,56 @@
 
                     @if (openFilter() === col.key) {
                       <div class="filter-backdrop" (click)="closeFilter()"></div>
-                      <div class="filter-popover" role="dialog" [attr.aria-label]="col.title">
+                      <div class="filter-popover" role="dialog" [attr.aria-label]="col.title" (keydown.escape)="closeFilter()">
                         <span class="filter-title">{{ col.title }}</span>
-                        <div class="filter-input">
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
-                          </svg>
-                          <input id="col-filter-input" type="text" autocomplete="off"
-                            [placeholder]="col.placeholder" [value]="colFilters()[col.key]"
-                            (input)="setFilter(col.key, $any($event.target).value)"
-                            (keydown.escape)="closeFilter()" (keydown.enter)="closeFilter()" />
-                          @if (colFilters()[col.key]) {
-                            <button type="button" class="filter-clear" aria-label="Borrar búsqueda"
-                              (click)="clearFilter(col.key)">×</button>
+                        @switch (col.key) {
+                          @case ('career') {
+                            <div class="opt-list filter-scroll">
+                              @for (c of careerOptions(); track c) {
+                                <button type="button" class="opt" [class.selected]="colFilters().career === c"
+                                  (click)="pick('career', c)">{{ c }}</button>
+                              } @empty {
+                                <span class="opt-empty">No hay carreras en esta pestaña.</span>
+                              }
+                            </div>
                           }
-                        </div>
+                          @case ('requester') {
+                            <div class="filter-input">
+                              <i class="bi bi-search" aria-hidden="true"></i>
+                              <input id="col-filter-input" type="text" autocomplete="off"
+                                [placeholder]="col.placeholder" [value]="requesterSearch()"
+                                (input)="requesterSearch.set($any($event.target).value)"
+                                (keydown.escape)="closeFilter()" />
+                            </div>
+                            <div class="opt-list filter-scroll">
+                              @for (o of requesterOptions(); track o.id) {
+                                <button type="button" class="opt opt-person" [class.selected]="colFilters().requester === o.id"
+                                  (click)="pick('requester', o.id)">
+                                  <span>{{ o.name }}</span>
+                                  <small>{{ o.detail }}</small>
+                                </button>
+                              } @empty {
+                                <span class="opt-empty">Sin coincidencias.</span>
+                              }
+                            </div>
+                          }
+                          @default {
+                            <div class="filter-input">
+                              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+                              </svg>
+                              <input id="col-filter-input" type="text" autocomplete="off"
+                                [placeholder]="col.placeholder" [value]="colFilters()[col.key]"
+                                (input)="setFilter(col.key, $any($event.target).value)"
+                                (keydown.escape)="closeFilter()" (keydown.enter)="closeFilter()" />
+                              @if (colFilters()[col.key]) {
+                                <button type="button" class="filter-clear" aria-label="Borrar búsqueda"
+                                  (click)="clearFilter(col.key)">×</button>
+                              }
+                            </div>
+                          }
+                        }
                       </div>
                     }
                   </th>
@@ -244,9 +278,7 @@
                   <td><span class="turn-code">{{ r.turn }}</span></td>
                   <td>
                     <div class="requester-name">{{ r.requesterName ?? r.userId }}</div>
-                    @if (requesterLabel(r)) {
-                      <div class="requester-role">{{ requesterLabel(r) }}</div>
-                    }
+                    <div class="requester-role">{{ requesterLabel(r) }}</div>
                   </td>
                   <td>{{ r.careerName ?? '—' }}</td>
                   <td>{{ r.spaceName ?? '—' }}</td>

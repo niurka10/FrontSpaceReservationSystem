@@ -35,6 +35,7 @@ type ColKey = 'code' | 'requester' | 'career' | 'space' | 'date' | 'status';
   standalone: true,
   imports: [CommonModule, FormsModule, ReservationDetailModalComponent],
   templateUrl: './pending-vicerrector.html',
+  styleUrl: './pending-vicerrector.scss',
 })
 export class PendingVicerrectorComponent implements OnInit {
   // Exponemos estos "diccionarios" del modelo tal cual al template, para no
@@ -102,9 +103,8 @@ export class PendingVicerrectorComponent implements OnInit {
   }
 
   requesterLabel(r: Reservation): string {
-    if (r.requesterRole === 'Teacher') return 'Docente';
-    if (r.requesterRole === 'Student') return 'Estudiante';
-    return '';
+    const role = this.roleLabels[r.requesterRole ?? ''] ?? r.requesterRole;
+    return [r.requesterIdentification || 'Sin cédula', role].filter(Boolean).join(' · ');
   }
 
   // ---------- modal de aprobar / rechazar (mismo patrón que Coordinator) ----------
@@ -180,8 +180,8 @@ export class PendingVicerrectorComponent implements OnInit {
 
   readonly textColumns: { key: ColKey; label: string; title: string; placeholder: string }[] = [
     { key: 'code', label: 'Turno', title: 'Filtrar turno', placeholder: 'Ej. C11' },
-    { key: 'requester', label: 'Solicitante', title: 'Filtrar solicitante', placeholder: 'Buscar nombre...' },
-    { key: 'career', label: 'Carrera', title: 'Filtrar carrera', placeholder: 'Buscar carrera...' },
+    { key: 'requester', label: 'Solicitante', title: 'Filtrar solicitante', placeholder: 'Nombre o cédula...' },
+    { key: 'career', label: 'Carrera', title: 'Filtrar carrera', placeholder: '' },
     { key: 'space', label: 'Espacio', title: 'Filtrar espacio', placeholder: 'Buscar espacio...' },
   ];
 
@@ -209,18 +209,45 @@ export class PendingVicerrectorComponent implements OnInit {
     return [...seen].map((s) => ({ value: s as string, label: this.statusLabels[s] }));
   });
 
+  // Texto escrito en el buscador de la lista de solicitantes.
+  readonly requesterSearch = signal('');
+
+  private readonly roleLabels: Record<string, string> = {
+    Student: 'Estudiante', Teacher: 'Docente', Coordinator: 'Coordinador',
+    Vicerrector: 'Vicerrector', Bienes: 'Bienes', Admin: 'Administrador',
+  };
+
+  // Carreras presentes en la pestaña actual.
+  readonly careerOptions = computed(() =>
+    [...new Set(this.filteredReservations().map((r) => r.careerName).filter((c): c is string => !!c))]
+      .sort((a, b) => a.localeCompare(b))
+  );
+
+  // Un solicitante por usuario, filtrado por nombre o cédula.
+  readonly requesterOptions = computed(() => {
+    const byUser = new Map(this.filteredReservations().map((r) => [r.userId, {
+      id: r.userId,
+      name: r.requesterName ?? r.userId,
+      detail: [r.requesterIdentification, this.roleLabels[r.requesterRole ?? ''] ?? r.requesterRole]
+        .filter(Boolean).join(' · '),
+      doc: r.requesterIdentification ?? '',
+    }]));
+    const q = this.normalize(this.requesterSearch());
+    return [...byUser.values()]
+      .filter((o) => !q || this.normalize(o.name).includes(q) || o.doc.includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
   // Pestaña actual + filtros de columna.
   readonly visibleReservations = computed(() => {
     const f = this.colFilters();
     const code = this.normalize(f.code);
-    const requester = this.normalize(f.requester);
-    const career = this.normalize(f.career);
     const space = this.normalize(f.space);
 
     return this.filteredReservations().filter((r) => {
       if (code && !this.normalize(r.turn ?? '').includes(code)) return false;
-      if (requester && !this.normalize(r.requesterName ?? r.userId ?? '').includes(requester)) return false;
-      if (career && !this.normalize(r.careerName ?? '').includes(career)) return false;
+      if (f.requester && r.userId !== f.requester) return false;
+      if (f.career && r.careerName !== f.career) return false;
       if (space && !this.normalize(r.spaceName ?? '').includes(space)) return false;
       if (f.date && r.date.slice(0, 10) !== f.date) return false;
       if (f.status && r.currentStatus !== f.status) return false;
@@ -264,7 +291,10 @@ export class PendingVicerrectorComponent implements OnInit {
     const f = this.colFilters();
     const chips: { key: ColKey; label: string; value: string }[] = [];
     if (f.code) chips.push({ key: 'code', label: 'Turno', value: f.code });
-    if (f.requester) chips.push({ key: 'requester', label: 'Solicitante', value: f.requester });
+    if (f.requester) {
+      const found = this.reservations().find((r) => r.userId === f.requester);
+      chips.push({ key: 'requester', label: 'Solicitante', value: found?.requesterName ?? f.requester });
+    }
     if (f.career) chips.push({ key: 'career', label: 'Carrera', value: f.career });
     if (f.space) chips.push({ key: 'space', label: 'Espacio', value: f.space });
     if (f.date) chips.push({ key: 'date', label: 'Fecha', value: f.date.split('-').reverse().join('/') });
@@ -283,6 +313,7 @@ export class PendingVicerrectorComponent implements OnInit {
 
   toggleFilter(col: ColKey): void {
     this.openFilter.update((cur) => (cur === col ? null : col));
+    this.requesterSearch.set('');
     if (this.openFilter()) {
       setTimeout(() => document.getElementById('col-filter-input')?.focus());
     }

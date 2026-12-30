@@ -1,4 +1,4 @@
-<div class="ui">
+<div class="ui table-layout">
 <div class="page">
   <div class="page-header row-head">
     <div>
@@ -219,7 +219,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (alert of filteredAlerts(); track alert.id) {
+          @for (alert of pager.items(); track alert.id) {
           <tr [class.alert-selected]="alert.id === selectedAlertId()">
             <td>
               @switch (alert.type) {
@@ -248,11 +248,11 @@
             </td>
             @if (canResolve()) {
             <td class="actions-cell">
-              <button type="button" class="icon-btn icon-btn--view" title="Ver detalle" aria-label="Ver detalle"
-                (click)="openDetailModal(alert)"><i class="bi bi-eye" aria-hidden="true"></i></button>
+              <button type="button" class="act-btn act-btn--view" data-tooltip="Ver detalle" aria-label="Ver detalle"
+                (click)="openDetailModal(alert)"><i class="bi bi-eye-fill" aria-hidden="true"></i></button>
               @if (!alert.isResolved) {
-              <button type="button" class="icon-btn icon-btn--accept" title="Resolver" aria-label="Resolver"
-                (click)="openResolveModal(alert)"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+              <button type="button" class="act-btn act-btn--accept" data-tooltip="Resolver" aria-label="Resolver"
+                (click)="openResolveModal(alert)"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></button>
               }
             </td>
             }
@@ -271,6 +271,7 @@
         </tbody>
       </table>
     </div>
+    <app-table-pager [page]="pager.page()" [total]="pager.total()" (pageChange)="pager.go($event)" />
   </div>
   }
   }

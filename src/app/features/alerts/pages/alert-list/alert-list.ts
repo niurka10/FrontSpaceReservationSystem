@@ -8,6 +8,7 @@ import {
     NotificationService,
     Notification
 } from '../../../notifications/services/notification.service';
+import { createPager, TablePager } from '../../../../shared/components/table-pager/table-pager';
 
 type ColumnFilter = 'type' | 'description' | 'target' | 'date';
 type TextFilter = 'type' | 'description' | 'target' | 'from' | 'to';
@@ -19,7 +20,7 @@ const NO_FILTERS: Record<TextFilter, string> = {
 @Component({
     selector: 'app-alert-list',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, TablePager],
     templateUrl: './alert-list.html',
     styleUrl: './alert-list.scss'
 })
@@ -102,6 +103,8 @@ export class AlertList implements OnInit {
             return true;
         });
     });
+
+  readonly pager = createPager(this.filteredAlerts);
 
     private targetOf(alert: Alert): 'space' | 'resource' | 'both' {
         if (alert.spaceId && alert.resourceId) return 'both';

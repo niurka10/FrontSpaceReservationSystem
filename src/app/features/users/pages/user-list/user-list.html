@@ -1,4 +1,4 @@
-<div class="page">
+<div class="page table-layout">
 
   <!-- Encabezado -->
   <div class="page-header">
@@ -234,29 +234,14 @@
                     </span>
                   </td>
                   <td class="actions-cell">
-                    <button type="button" class="icon-btn icon-btn--edit" title="Editar" aria-label="Editar usuario"
-                      (click)="openEdit(u)">
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" />
-                      </svg>
-                    </button>
-                    <button type="button" class="icon-btn"
-                      [class.icon-btn--deactivate]="u.isActive" [class.icon-btn--activate]="!u.isActive"
-                      [title]="isMe(u) ? 'No puedes desactivar tu propia cuenta' : (u.isActive ? 'Desactivar' : 'Activar')"
+                    <button type="button" class="act-btn act-btn--view" data-tooltip="Editar" aria-label="Editar"
+                      (click)="openEdit(u)"><i class="bi bi-pencil-fill" aria-hidden="true"></i></button>
+                    <button type="button" class="act-btn" [class.act-btn--warn]="u.isActive" [class.act-btn--accept]="!u.isActive"
+                      [attr.data-tooltip]="u.isActive ? 'Desactivar' : 'Activar'"
+                      [attr.title]="isMe(u) ? 'No puedes desactivar tu propia cuenta' : null"
                       [attr.aria-label]="u.isActive ? 'Desactivar usuario' : 'Activar usuario'"
                       [disabled]="isMe(u)" (click)="openStatusChange(u)">
-                      @if (u.isActive) {
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
-                          stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                          <path d="M6 6l12 12M18 6L6 18" />
-                        </svg>
-                      } @else {
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
-                          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M5 12.5l4.5 4.5L19 7.5" />
-                        </svg>
-                      }
+                      <i class="bi" [class.bi-pause-circle-fill]="u.isActive" [class.bi-play-circle-fill]="!u.isActive" aria-hidden="true"></i>
                     </button>
                   </td>
                 </tr>
@@ -266,33 +251,7 @@
         </div>
 
         <!-- Paginación -->
-        <div class="pager">
-          <span class="pager-info">
-            Mostrando <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong>
-            de <strong>{{ filteredUsers().length }}</strong> usuarios
-          </span>
-
-          @if (totalPages() > 1) {
-            <div class="pager-controls">
-              <button type="button" class="pager-btn" [disabled]="currentPage() === 1"
-                aria-label="Página anterior" (click)="prevPage()">‹</button>
-
-              @for (p of pageNumbers(); track $index) {
-                @if (p === '…') {
-                  <span class="pager-gap">…</span>
-                } @else {
-                  <button type="button" class="pager-btn" [class.active]="p === currentPage()"
-                    [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goToPage(p)">
-                    {{ p }}
-                  </button>
-                }
-              }
-
-              <button type="button" class="pager-btn" [disabled]="currentPage() === totalPages()"
-                aria-label="Página siguiente" (click)="nextPage()">›</button>
-            </div>
-          }
-        </div>
+        <app-table-pager [page]="currentPage()" [total]="filteredUsers().length" [size]="pageSize" (pageChange)="goToPage($event)" />
       }
     </div>
   }

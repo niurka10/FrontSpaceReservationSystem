@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { SpaceService } from '../../services/space.service';
 import { Space } from '../../models/space.interface';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { createPager, TablePager } from '../../../../shared/components/table-pager/table-pager';
 
 type StatusFilter = 'active' | 'inactive' | 'all';
 type SortKey = 'name' | 'type' | 'capacity' | 'location';
@@ -10,7 +11,7 @@ type SortKey = 'name' | 'type' | 'capacity' | 'location';
 @Component({
   selector: 'app-space-list',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, TablePager],
   templateUrl: './space-list.html',
   styleUrl: './space-list.scss'
 })
@@ -69,6 +70,8 @@ export class SpaceListComponent implements OnInit {
         return String(va ?? '').localeCompare(String(vb ?? ''), 'es') * dir;
       });
   });
+
+  readonly pager = createPager(this.filtered);
 
   canManageSpaces(): boolean {
     return this.authService.hasRole('Admin');
@@ -144,6 +147,8 @@ export class SpaceListComponent implements OnInit {
   goToToast(): void {
     const t = this.toast();
     if (t?.goTo) this.statusFilter.set(t.goTo);
+    const last = this.lastChangedId;
+    if (last) this.pager.reveal((s) => s.id === last);
     this.toast.set(null);
   }
 
@@ -163,7 +168,10 @@ export class SpaceListComponent implements OnInit {
     this.spaces.update(list => list.map(s => (s.id === id ? { ...s, ...changes } : s)));
   }
 
+  private lastChangedId: string | null = null;
+
   private flash(id: string): void {
+    this.lastChangedId = id;
     this.highlightId.set(id);
     setTimeout(() => this.highlightId.set(null), 2200);
   }

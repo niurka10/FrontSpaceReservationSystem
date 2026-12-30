@@ -1,4 +1,4 @@
-<div class="space-page">
+<div class="space-page table-layout">
 
   <!-- Encabezado -->
   <header class="page-header">
@@ -112,7 +112,7 @@
         </thead>
 
         <tbody>
-          @for (space of filtered(); track space.id) {
+          @for (space of pager.items(); track space.id) {
           <tr [class.row-inactive]="!space.isActive" [class.row-flash]="highlightId() === space.id">
 
             <td class="cell-name">{{ space.name }}</td>
@@ -131,21 +131,16 @@
             @if (canManageSpaces()) {
             <td class="col-actions">
               <div class="actions">
-                <a [routerLink]="['/spaces', space.id, 'edit']" class="icon-btn edit" title="Editar"
-                  aria-label="Editar">
-                  <i class="bi bi-pencil"></i>
+                <a [routerLink]="['/spaces', space.id, 'edit']" class="act-btn" data-tooltip="Editar" aria-label="Editar">
+                  <i class="bi bi-pencil-fill" aria-hidden="true"></i>
                 </a>
 
                 @if (space.isActive) {
-                <button type="button" class="icon-btn warn" title="Desactivar" aria-label="Desactivar"
-                  [disabled]="busyId() === space.id" (click)="deactivate(space)">
-                  <i class="bi bi-pause-circle"></i>
-                </button>
+                <button type="button" class="act-btn act-btn--warn" data-tooltip="Desactivar" aria-label="Desactivar"
+                  (click)="deactivate(space)" [disabled]="busyId() === space.id"><i class="bi bi-pause-circle-fill" aria-hidden="true"></i></button>
                 } @else {
-                <button type="button" class="icon-btn ok" title="Activar" aria-label="Activar"
-                  [disabled]="busyId() === space.id" (click)="activate(space)">
-                  <i class="bi bi-play-circle"></i>
-                </button>
+                <button type="button" class="act-btn act-btn--accept" data-tooltip="Activar" aria-label="Activar"
+                  (click)="activate(space)" [disabled]="busyId() === space.id"><i class="bi bi-play-circle-fill" aria-hidden="true"></i></button>
                 }
               </div>
             </td>
@@ -155,6 +150,7 @@
         </tbody>
       </table>
     </div>
+    <app-table-pager [page]="pager.page()" [total]="pager.total()" (pageChange)="pager.go($event)" />
 
     <div class="table-footer">
       Mostrando <strong>{{ filtered().length }}</strong> de <strong>{{ totalCount() }}</strong> espacios

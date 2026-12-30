@@ -1,4 +1,4 @@
-<div class="career-page">
+<div class="career-page table-layout">
 
   <!-- Encabezado -->
   <div class="page-header">
@@ -83,7 +83,7 @@
             </thead>
 
             <tbody>
-              @for (career of careers(); track career.id) {
+              @for (career of pager.items(); track career.id) {
                 <tr>
 
                   <td>
@@ -100,10 +100,8 @@
                   </td>
 
                   <td class="actions-column">
-                    <a
-                      [routerLink]="['/careers', career.id, 'edit']"
-                      class="btn-edit">
-                      Editar
+                    <a [routerLink]="['/careers', career.id, 'edit']" class="act-btn" data-tooltip="Editar" aria-label="Editar">
+                      <i class="bi bi-pencil-fill" aria-hidden="true"></i>
                     </a>
                   </td>
 
@@ -113,6 +111,7 @@
 
           </table>
         </div>
+        <app-table-pager [page]="pager.page()" [total]="pager.total()" (pageChange)="pager.go($event)" />
 
       }
 

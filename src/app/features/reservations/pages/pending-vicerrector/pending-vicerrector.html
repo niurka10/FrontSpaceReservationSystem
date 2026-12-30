@@ -1,358 +1,249 @@
-<div class="ui">
-<div class="page">
-
-  <!-- Encabezado -->
+<div class="page table-layout legend-page">
   <div class="page-header">
     <div>
-      <h1>Autorizaciones</h1>
-      <p>Solicitudes remitidas para tu autorización institucional</p>
+      <h1 class="h3 mb-1">Autorizaciones</h1>
+      <p class="text-muted">Solicitudes remitidas para tu autorización institucional.</p>
     </div>
   </div>
 
-  <div class="info-banner">
-    <span class="info-icon">i</span>
-    Autorizas institucionalmente las solicitudes ya revisadas por el Coordinador de Carrera correspondiente.
+  <div class="summary">
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Pendientes'"
+      (click)="selectTab('Pendientes')" (keydown.enter)="selectTab('Pendientes')">
+      <span class="summary-icon summary-icon--pending"><i class="bi bi-hourglass-split"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Pendientes'] }}</span>
+        <span class="summary-label">Pendientes</span>
+      </div>
+    </div>
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Autorizadas'"
+      (click)="selectTab('Autorizadas')" (keydown.enter)="selectTab('Autorizadas')">
+      <span class="summary-icon summary-icon--approved"><i class="bi bi-check-circle-fill"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Autorizadas'] }}</span>
+        <span class="summary-label">Autorizadas</span>
+      </div>
+    </div>
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Rechazadas'"
+      (click)="selectTab('Rechazadas')" (keydown.enter)="selectTab('Rechazadas')">
+      <span class="summary-icon summary-icon--closed"><i class="bi bi-x-circle-fill"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Rechazadas'] }}</span>
+        <span class="summary-label">Rechazadas</span>
+      </div>
+    </div>
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Canceladas'"
+      (click)="selectTab('Canceladas')" (keydown.enter)="selectTab('Canceladas')">
+      <span class="summary-icon summary-icon--closed"><i class="bi bi-slash-circle-fill"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Canceladas'] }}</span>
+        <span class="summary-label">Canceladas</span>
+      </div>
+    </div>
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Todas'"
+      (click)="selectTab('Todas')" (keydown.enter)="selectTab('Todas')">
+      <span class="summary-icon summary-icon--draft"><i class="bi bi-list-ul"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Todas'] }}</span>
+        <span class="summary-label">Todas</span>
+      </div>
+    </div>
   </div>
 
   @if (detailError(); as msg) {
-    <div class="alert-error" role="alert">{{ msg }}</div>
+  <div class="alert-error" role="alert">{{ msg }}</div>
   }
 
-  <!-- Tarjetas de estado -->
-  <div class="res-tabs auto">
-    @for (tab of tabs; track tab.id) {
-      <button type="button" class="res-tab" [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
-
-        @switch (tab.id) {
-          @case ('Pendientes') {
-            <span class="res-tab-icon icon-warn">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" />
-              </svg>
-            </span>
-          }
-          @case ('Autorizadas') {
-            <span class="res-tab-icon icon-ok">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-            </span>
-          }
-          @case ('Rechazadas') {
-            <span class="res-tab-icon icon-bad">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"
-                stroke-linecap="round" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </span>
-          }
-          @case ('Canceladas') {
-            <span class="res-tab-icon icon-cancelled"><i class="bi bi-slash-circle" aria-hidden="true"></i></span>
-          }
-          @default {
-            <span class="res-tab-icon icon-all">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 7h14M5 12h14M5 17h14" />
-              </svg>
-            </span>
-          }
-        }
-
-        <span class="res-tab-info">
-          <span class="res-tab-title">{{ tab.label }}</span>
-          <span class="res-tab-desc">
-            @switch (tab.id) {
-              @case ('Pendientes') { Esperan tu decisión }
-              @case ('Autorizadas') { Ya autorizadas }
-              @case ('Rechazadas') { No autorizadas }
-              @case ('Canceladas') { Canceladas tras autorizar }
-              @default { Total de solicitudes }
-            }
-          </span>
-        </span>
-
-        <span class="res-tab-count" [attr.data-tab]="tab.id">{{ tabCounts()[tab.id] }}</span>
-      </button>
-    }
-  </div>
-
   @if (isLoading()) {
-
-    <div class="state-card" role="status">
-      <div class="loader"></div>
-      <p>Cargando solicitudes...</p>
-    </div>
-
+  <p class="text-muted">Cargando...</p>
   } @else if (errorMessage()) {
-
-    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
-
-  } @else if (filteredReservations().length === 0) {
-
-    <div class="empty-state">
-      <div class="empty-icon">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 11h6M9 15h4" />
-        </svg>
-      </div>
-      <h3>No hay solicitudes en esta categoría</h3>
-      <p>Cuando lleguen solicitudes aparecerán aquí.</p>
-    </div>
-
+  <div class="alert-error" role="alert">{{ errorMessage() }}</div>
   } @else {
 
-    <!-- Filtros activos -->
-    @if (activeChips().length > 0) {
-      <div class="filter-bar">
-        <span class="filter-bar-label">Filtros:</span>
-        @for (chip of activeChips(); track chip.key) {
-          <div class="filter-chip">
-            <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span>
-            <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label"
-              (click)="clearFilter(chip.key)">×</button>
-          </div>
+  @if (hasFilters()) {
+  <div class="filter-info">
+    <span class="filter-count">
+      <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+      Mostrando <strong>{{ visibleReservations().length }}</strong> de {{ filteredReservations().length }} solicitudes
+    </span>
+    <button type="button" class="filter-clear" (click)="clearAllFilters()">
+      <i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar filtros
+    </button>
+  </div>
+  }
+
+  <div class="with-legend">
+  <aside class="legend-card">
+    <div class="legend-head"><h2>Rol del solicitante</h2></div>
+    <ul class="role-legend" aria-label="Colores por rol">
+      <li data-role="Student">Estudiante</li>
+      <li data-role="Teacher">Docente</li>
+      <li data-role="Coordinator">Coordinador</li>
+    </ul>
+  </aside>
+  <div class="with-legend-main">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-num">
+            <span class="th-filter">Turno
+              <button type="button" class="f-icon" [class.is-on]="colFilters().code" aria-label="Filtrar turno"
+                (click)="$event.stopPropagation(); toggleFilter('code')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'code') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar turno</p>
+                <label class="f-input">
+                  <i class="bi bi-search" aria-hidden="true"></i>
+                  <input id="col-filter-input" type="search" autocomplete="off" placeholder="Ej. C11" [value]="colFilters().code"
+                    (input)="setFilter('code', $any($event.target).value)" />
+                </label>
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Solicitante
+              <button type="button" class="f-icon" [class.is-on]="colFilters().requester" aria-label="Filtrar solicitante"
+                (click)="$event.stopPropagation(); toggleFilter('requester')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'requester') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar solicitante</p>
+                <label class="f-input">
+                  <i class="bi bi-search" aria-hidden="true"></i>
+                  <input id="col-filter-input" type="search" autocomplete="off" placeholder="Nombre, cédula o rol..." [value]="colFilters().requester"
+                    (input)="setFilter('requester', $any($event.target).value)" />
+                </label>
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Carrera
+              <button type="button" class="f-icon" [class.is-on]="colFilters().career" aria-label="Filtrar carrera"
+                (click)="$event.stopPropagation(); toggleFilter('career')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'career') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar carrera</p>
+                <div class="f-opts">
+                  @for (o of careerOptions(); track o) {
+                  <button type="button" class="f-opt" [class.is-active]="colFilters().career === o"
+                    (click)="pick('career', o)">{{ o }}</button>
+                  }
+                </div>
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Espacio
+              <button type="button" class="f-icon" [class.is-on]="colFilters().space" aria-label="Filtrar espacio"
+                (click)="$event.stopPropagation(); toggleFilter('space')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'space') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar espacio</p>
+                <div class="f-opts">
+                  <button type="button" class="f-opt" [class.is-active]="colFilters().space === '__none__'"
+                    (click)="pick('space', '__none__')">Sin espacio</button>
+                  @for (o of spaceOptions(); track o) {
+                  <button type="button" class="f-opt" [class.is-active]="colFilters().space === o"
+                    (click)="pick('space', o)">{{ o }}</button>
+                  }
+                </div>
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Fecha
+              <button type="button" class="f-icon" [class.is-on]="colFilters().date" aria-label="Filtrar fecha"
+                (click)="$event.stopPropagation(); toggleFilter('date')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'date') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar fecha</p>
+                <label class="f-input">
+                  <i class="bi bi-calendar3" aria-hidden="true"></i>
+                  <input type="date" [value]="colFilters().date" (change)="setFilter('date', $any($event.target).value)" />
+                </label>
+                @if (colFilters().date) {
+                <button type="button" class="f-link" (click)="setFilter('date', '')">Quitar fecha</button>
+                }
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Estado
+              <button type="button" class="f-icon" [class.is-on]="colFilters().status" aria-label="Filtrar estado"
+                (click)="$event.stopPropagation(); toggleFilter('status')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'status') {
+              <div class="f-pop f-pop--right" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar estado</p>
+                <div class="f-opts">
+                  @for (o of statusOptions(); track o.value) {
+                  <button type="button" class="f-opt" [class.is-active]="colFilters().status === o.value"
+                    (click)="pick('status', o.value)">{{ o.label }}</button>
+                  }
+                </div>
+              </div>
+              }
+            </span>
+          </th>
+          <th class="col-actions-h">Acciones</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @for (r of pagedReservations(); track r.id) {
+        <tr [attr.data-role]="r.requesterRole">
+          <td class="col-num"><span class="num-badge">{{ r.turn }}</span></td>
+          <td>
+            <div class="requester-name">{{ r.requesterName ?? r.userId }}</div>
+            @if (requesterLabel(r)) {
+            <div class="requester-role">{{ requesterLabel(r) }}</div>
+            }
+          </td>
+          <td>{{ r.careerName ?? '—' }}</td>
+          <td>{{ r.spaceName ?? '—' }}</td>
+          <td class="nowrap">{{ r.date.slice(0, 10) | date: 'dd/MM/yyyy':'UTC' }}</td>
+          <td>
+            <span class="state-tag" [attr.data-status]="r.currentStatus">{{ statusLabels[r.currentStatus] }}</span>
+          </td>
+          <td class="actions-cell">
+            <button type="button" class="act-btn act-btn--view" data-tooltip="Ver detalle" aria-label="Ver detalle"
+              (click)="openDetail(r.id)"><i class="bi bi-eye-fill" aria-hidden="true"></i></button>
+
+            @if (r.currentStatus === 'PendingVicerrector') {
+            <button type="button" class="act-btn act-btn--accept" data-tooltip="Autorizar" aria-label="Autorizar"
+              (click)="openAction(r.id, 'approve')"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></button>
+            <button type="button" class="act-btn act-btn--reject" data-tooltip="Rechazar" aria-label="Rechazar"
+              (click)="openAction(r.id, 'reject')"><i class="bi bi-x-circle-fill" aria-hidden="true"></i></button>
+            }
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="7" class="empty-cell">No hay solicitudes con estos filtros.</td>
+        </tr>
         }
-        <button type="button" class="btn-cancel btn-clear" (click)="clearAllFilters()">Limpiar filtros</button>
-      </div>
-    }
+      </tbody>
+    </table>
+  </div>
 
-    <div class="table-card">
-
-      @if (visibleReservations().length === 0) {
-
-        <div class="empty-state">
-          <div class="empty-icon">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
-            </svg>
-          </div>
-          <h3>Sin resultados</h3>
-          <p>Ninguna solicitud coincide con los filtros aplicados.</p>
-          <button type="button" class="btn-cancel" (click)="clearAllFilters()">Limpiar filtros</button>
-        </div>
-
-      } @else {
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <!-- Turno, Solicitante, Carrera, Espacio: filtro de texto -->
-                @for (col of textColumns; track col.key) {
-                  <th>
-                    <div class="th-inner">
-                      <span>{{ col.label }}</span>
-                      <button type="button" class="th-filter" [class.active]="hasFilter(col.key)"
-                        [attr.aria-label]="col.title" [attr.aria-expanded]="openFilter() === col.key"
-                        (click)="toggleFilter(col.key)">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-                          <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
-                        </svg>
-                      </button>
-                    </div>
-
-                    @if (openFilter() === col.key) {
-                      <div class="filter-backdrop" (click)="closeFilter()"></div>
-                      <div class="filter-popover" role="dialog" [attr.aria-label]="col.title" (keydown.escape)="closeFilter()">
-                        <span class="filter-title">{{ col.title }}</span>
-                        @switch (col.key) {
-                          @case ('career') {
-                            <div class="opt-list filter-scroll">
-                              @for (c of careerOptions(); track c) {
-                                <button type="button" class="opt" [class.selected]="colFilters().career === c"
-                                  (click)="pick('career', c)">{{ c }}</button>
-                              } @empty {
-                                <span class="opt-empty">No hay carreras en esta pestaña.</span>
-                              }
-                            </div>
-                          }
-                          @case ('requester') {
-                            <div class="filter-input">
-                              <i class="bi bi-search" aria-hidden="true"></i>
-                              <input id="col-filter-input" type="text" autocomplete="off"
-                                [placeholder]="col.placeholder" [value]="requesterSearch()"
-                                (input)="requesterSearch.set($any($event.target).value)"
-                                (keydown.escape)="closeFilter()" />
-                            </div>
-                            <div class="opt-list filter-scroll">
-                              @for (o of requesterOptions(); track o.id) {
-                                <button type="button" class="opt opt-person" [class.selected]="colFilters().requester === o.id"
-                                  (click)="pick('requester', o.id)">
-                                  <span>{{ o.name }}</span>
-                                  <small>{{ o.detail }}</small>
-                                </button>
-                              } @empty {
-                                <span class="opt-empty">Sin coincidencias.</span>
-                              }
-                            </div>
-                          }
-                          @default {
-                            <div class="filter-input">
-                              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
-                              </svg>
-                              <input id="col-filter-input" type="text" autocomplete="off"
-                                [placeholder]="col.placeholder" [value]="colFilters()[col.key]"
-                                (input)="setFilter(col.key, $any($event.target).value)"
-                                (keydown.escape)="closeFilter()" (keydown.enter)="closeFilter()" />
-                              @if (colFilters()[col.key]) {
-                                <button type="button" class="filter-clear" aria-label="Borrar búsqueda"
-                                  (click)="clearFilter(col.key)">×</button>
-                              }
-                            </div>
-                          }
-                        }
-                      </div>
-                    }
-                  </th>
-                }
-
-                <!-- Fecha -->
-                <th>
-                  <div class="th-inner">
-                    <span>Fecha</span>
-                    <button type="button" class="th-filter" [class.active]="hasFilter('date')"
-                      aria-label="Filtrar por fecha" [attr.aria-expanded]="openFilter() === 'date'"
-                      (click)="toggleFilter('date')">
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-                        <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
-                      </svg>
-                    </button>
-                  </div>
-
-                  @if (openFilter() === 'date') {
-                    <div class="filter-backdrop" (click)="closeFilter()"></div>
-                    <div class="filter-popover popover-narrow" role="dialog" aria-label="Filtrar fecha">
-                      <span class="filter-title">Filtrar fecha</span>
-                      <input class="date-input" type="date" [value]="colFilters().date"
-                        (change)="setFilter('date', $any($event.target).value)" />
-                      @if (colFilters().date) {
-                        <button type="button" class="link-btn" (click)="clearFilter('date')">Quitar fecha</button>
-                      }
-                    </div>
-                  }
-                </th>
-
-                <!-- Estado -->
-                <th>
-                  <div class="th-inner">
-                    <span>Estado</span>
-                    <button type="button" class="th-filter" [class.active]="hasFilter('status')"
-                      aria-label="Filtrar por estado" [attr.aria-expanded]="openFilter() === 'status'"
-                      (click)="toggleFilter('status')">
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-                        <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
-                      </svg>
-                    </button>
-                  </div>
-
-                  @if (openFilter() === 'status') {
-                    <div class="filter-backdrop" (click)="closeFilter()"></div>
-                    <div class="filter-popover popover-right popover-narrow" role="dialog" aria-label="Filtrar estado">
-                      <span class="filter-title">Filtrar estado</span>
-                      <div class="opt-list">
-                        @for (s of statusOptions(); track s.value) {
-                          <button type="button" class="opt" [class.selected]="colFilters().status === s.value"
-                            (click)="pick('status', s.value)">
-                            <span class="status-badge" [attr.data-status]="s.value">{{ s.label }}</span>
-                          </button>
-                        }
-                      </div>
-                    </div>
-                  }
-                </th>
-
-                <th class="col-actions">Acciones</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              @for (r of pagedReservations(); track r.id) {
-                <tr>
-                  <td><span class="turn-code">{{ r.turn }}</span></td>
-                  <td>
-                    <div class="requester-name">{{ r.requesterName ?? r.userId }}</div>
-                    <div class="requester-role">{{ requesterLabel(r) }}</div>
-                  </td>
-                  <td>{{ r.careerName ?? '—' }}</td>
-                  <td>{{ r.spaceName ?? '—' }}</td>
-                  <td>{{ r.date.slice(0, 10) | date: 'dd/MM/yyyy':'UTC' }}</td>
-                  <td>
-                    <span class="status-badge" [attr.data-status]="r.currentStatus">
-                      {{ statusLabels[r.currentStatus] }}
-                    </span>
-                  </td>
-                  <td class="actions-cell">
-                    <!-- El ojo siempre está disponible, sin importar el estado:
-                         ver el detalle no cambia nada. -->
-                    <button type="button" class="icon-btn icon-btn--view" title="Ver detalle"
-                      aria-label="Ver detalle" (click)="openDetail(r.id)">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    </button>
-
-                    @if (r.currentStatus === 'PendingVicerrector') {
-                      <button type="button" class="icon-btn icon-btn--accept" title="Autorizar"
-                        aria-label="Autorizar" (click)="openAction(r.id, 'approve')">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M5 12.5l4.5 4.5L19 7.5" />
-                        </svg>
-                      </button>
-                      <button type="button" class="icon-btn icon-btn--reject" title="Rechazar"
-                        aria-label="Rechazar" (click)="openAction(r.id, 'reject')">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                          stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                          <path d="M6 6l12 12M18 6L6 18" />
-                        </svg>
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Paginación -->
-        <div class="pager">
-          <span class="pager-info">
-            Mostrando <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong>
-            de <strong>{{ visibleReservations().length }}</strong> solicitudes
-          </span>
-
-          @if (totalPages() > 1) {
-            <div class="pager-controls">
-              <button type="button" class="pager-btn" [disabled]="currentPage() === 1"
-                aria-label="Página anterior" (click)="prevPage()">‹</button>
-
-              @for (p of pageNumbers(); track $index) {
-                @if (p === '…') {
-                  <span class="pager-gap">…</span>
-                } @else {
-                  <button type="button" class="pager-btn" [class.active]="p === currentPage()"
-                    [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goToPage(p)">
-                    {{ p }}
-                  </button>
-                }
-              }
-
-              <button type="button" class="pager-btn" [disabled]="currentPage() === totalPages()"
-                aria-label="Página siguiente" (click)="nextPage()">›</button>
-            </div>
-          }
-        </div>
-      }
-    </div>
+  <app-table-pager [always]="true" [page]="currentPage()" [total]="visibleReservations().length" [size]="pageSize" (pageChange)="goToPage($event)" />
+  </div>
+  </div>
   }
 </div>
 
@@ -372,7 +263,7 @@
       <button class="btn-cancel" (click)="closeAction()" [disabled]="current.isSaving">
         Cancelar
       </button>
-      <button [class]="current.kind === 'approve' ? 'btn-approve' : 'btn-reject'" (click)="confirmAction()"
+      <button [class]="current.kind === 'approve' ? 'btn-elevate' : 'btn-reject'" (click)="confirmAction()"
         [disabled]="current.isSaving || !current.justification.trim()">
         {{ current.isSaving ? 'Guardando...' : 'Confirmar' }}
       </button>
@@ -384,4 +275,3 @@
 @if (selectedDetail(); as detail) {
   <app-reservation-detail-modal [detail]="detail" (closed)="closeDetail()" />
 }
-</div>

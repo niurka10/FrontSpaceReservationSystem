@@ -1,0 +1,82 @@
+// Color de fila según el rol del solicitante, para las tablas de revisión.
+// Uso: <tr [attr.data-role]="r.requesterRole"> y la leyenda .role-legend.
+@mixin role-rows {
+  [data-role='Student'] { --row-bg: #eaf6fd; --row-stripe: #5bb8e8; }
+  [data-role='Teacher'] { --row-bg: #fdeef5; --row-stripe: #ec8fb9; }
+  [data-role='Coordinator'] { --row-bg: #e6f8f6; --row-stripe: #2fbfb0; }
+
+  tbody tr:is([data-role='Student'], [data-role='Teacher'], [data-role='Coordinator']) {
+    td,
+    &:hover td { background: var(--row-bg); }
+
+    td:first-child { box-shadow: inset 4px 0 0 var(--row-stripe); }
+  }
+}
+
+// Tarjeta "Rol del solicitante": angosta a la derecha de la tabla; en pantallas
+// donde no cabe, pasa arriba en una sola línea delgada.
+@mixin legend-card {
+  [data-role='Student'] { --row-bg: #eaf6fd; --row-stripe: #5bb8e8; }
+  [data-role='Teacher'] { --row-bg: #fdeef5; --row-stripe: #ec8fb9; }
+  [data-role='Coordinator'] { --row-bg: #e6f8f6; --row-stripe: #2fbfb0; }
+
+  .with-legend { display: flex; align-items: flex-start; gap: 12px; }
+  .with-legend-main { flex: 1 1 0; min-width: 0; }
+
+  .legend-card {
+    order: 2;
+    flex: 0 0 170px;
+    overflow: hidden;
+    border: 1px solid #cfe0ec;
+    border-radius: 14px;
+    background: #eaf3f9;
+    box-shadow: 0 6px 18px rgba(5, 58, 94, 0.14);
+  }
+
+  .legend-head {
+    padding: 11px 10px;
+    border-bottom: 4px solid #f9bc00;
+    background: linear-gradient(160deg, #0a5a85, #053a5e);
+    text-align: center;
+
+    h2 { margin: 0; color: #fff; font-size: 13px; font-weight: 800; line-height: 1.3; }
+  }
+
+  .role-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 10px;
+    list-style: none;
+
+    li {
+      padding: 8px 10px;
+      border: 1px solid var(--row-stripe);
+      border-left-width: 5px;
+      border-radius: 8px;
+      background: var(--row-bg);
+      color: #1c2233;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+  }
+
+  @media (max-width: 1500px) {
+    .with-legend { flex-direction: column; align-items: stretch; gap: 8px; }
+    .with-legend-main { flex: 0 0 auto; }
+
+    .legend-card {
+      order: 0;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: stretch;
+      border-radius: 10px;
+      box-shadow: none;
+    }
+
+    .legend-head { display: flex; align-items: center; padding: 0 14px; border: none; border-right: 4px solid #f9bc00; }
+    .role-legend { flex-direction: row; flex-wrap: wrap; padding: 5px 10px; }
+    .role-legend li { padding: 3px 12px; }
+  }
+}

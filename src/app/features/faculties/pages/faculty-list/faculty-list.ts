@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 
 import { FacultyService } from '../../services/faculty.service';
 import { Faculty } from '../../models/faculty.interface';
+import { createPager, TablePager } from '../../../../shared/components/table-pager/table-pager';
 
 @Component({
   selector: 'app-faculty-list',
-  imports: [RouterLink],
+  imports: [RouterLink, TablePager],
   templateUrl: './faculty-list.html',
   styleUrl: './faculty-list.scss',
 })
@@ -42,6 +43,8 @@ export class FacultyList implements OnInit {
       .filter((f) => this.normalize(f.name).includes(term))
       .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   });
+
+  readonly pager = createPager(this.filteredFaculties);
   private normalize(value: string): string {
     return value
       .normalize('NFD')

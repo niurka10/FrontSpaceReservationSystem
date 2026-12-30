@@ -1,4 +1,4 @@
-<div class="page">
+<div class="page table-layout legend-page">
   <div class="page-header">
     <div>
       <h1 class="h3 mb-1">Solicitudes por gestionar</h1>
@@ -89,6 +89,16 @@
   </div>
   }
 
+  <div class="with-legend">
+  <aside class="legend-card">
+    <div class="legend-head"><h2>Rol del solicitante</h2></div>
+    <ul class="role-legend" aria-label="Colores por rol">
+      <li data-role="Student">Estudiante</li>
+      <li data-role="Teacher">Docente</li>
+      <li data-role="Coordinator">Coordinador</li>
+    </ul>
+  </aside>
+  <div class="with-legend-main">
   <div class="table-wrap">
     <table>
       <thead>
@@ -106,7 +116,7 @@
                 <p class="f-pop-title">Filtrar solicitante</p>
                 <label class="f-input">
                   <i class="bi bi-search" aria-hidden="true"></i>
-                  <input type="search" placeholder="Nombre o rol..." [value]="requesterFilter()"
+                  <input type="search" placeholder="Nombre, cédula o rol..." [value]="requesterFilter()"
                     (input)="setRequester($any($event.target).value)" />
                 </label>
               </div>
@@ -186,7 +196,7 @@
 
       <tbody>
         @for (r of paged(); track r.id; let i = $index) {
-        <tr>
+        <tr [attr.data-role]="r.requesterRole">
           <td class="col-num"><span class="num-badge">{{ firstIndex() + i + 1 }}</span></td>
           <td>
             <div class="requester-name">{{ r.requesterName ?? r.userId }}</div>
@@ -201,19 +211,19 @@
             <div class="reason-cell" [title]="r.reason">{{ r.reason }}</div>
           </td>
           <td>
-            <span class="status-badge" [attr.data-status]="r.currentStatus">
+            <span class="state-tag" [attr.data-status]="r.currentStatus">
               {{ statusLabels[r.currentStatus] }}
             </span>
           </td>
           <td class="actions-cell">
-            <button class="icon-btn icon-btn--view" title="Ver detalle" (click)="openDetail(r.id)">
-              <i class="bi bi-eye-fill"></i></button>
+            <button type="button" class="act-btn act-btn--view" data-tooltip="Ver detalle" aria-label="Ver detalle"
+              (click)="openDetail(r.id)"><i class="bi bi-eye-fill" aria-hidden="true"></i></button>
 
             @if (r.currentStatus === 'PendingCoordinator') {
-            <button class="icon-btn icon-btn--accept" title="Elevar a Vicerrectorado"
-              (click)="openAction(r.id, 'elevate')"><i class="bi bi-check-lg"></i></button>
-            <button class="icon-btn icon-btn--reject" title="Rechazar" (click)="openAction(r.id, 'reject')">
-              <i class="bi bi-x-lg"></i></button>
+            <button type="button" class="act-btn act-btn--accept" data-tooltip="Elevar" aria-label="Elevar"
+              (click)="openAction(r.id, 'elevate')"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></button>
+            <button type="button" class="act-btn act-btn--reject" data-tooltip="Rechazar" aria-label="Rechazar"
+              (click)="openAction(r.id, 'reject')"><i class="bi bi-x-circle-fill" aria-hidden="true"></i></button>
             }
           </td>
         </tr>
@@ -226,21 +236,9 @@
     </table>
   </div>
 
-  @if (totalPages() > 1) {
-  <div class="pager">
-    <span>Mostrando {{ range().from }}–{{ range().to }} de {{ range().total }}</span>
-    <div class="pager-controls">
-      <button type="button" class="pager-btn" aria-label="Anterior" (click)="goToPage(currentPage() - 1)"
-        [disabled]="currentPage() === 1"><i class="bi bi-chevron-left"></i></button>
-      @for (p of pages(); track p) {
-      <button type="button" class="pager-btn" [class.is-current]="p === currentPage()" (click)="goToPage(p)">{{ p
-        }}</button>
-      }
-      <button type="button" class="pager-btn" aria-label="Siguiente" (click)="goToPage(currentPage() + 1)"
-        [disabled]="currentPage() === totalPages()"><i class="bi bi-chevron-right"></i></button>
-    </div>
+  <app-table-pager [page]="currentPage()" [total]="filteredReservations().length" [size]="pageSize" (pageChange)="goToPage($event)" />
   </div>
-  }
+  </div>
   }
 </div>
 

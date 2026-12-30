@@ -1,4 +1,4 @@
-<div class="ui">
+<div class="ui table-layout">
 <div class="page">
   <div class="page-header row-head">
     <div>
@@ -47,6 +47,13 @@
     <a routerLink="/reservations/new" class="btn-new">Crear una solicitud</a>
   </div>
   } @else {
+  @if (hasFilters()) {
+  <div class="filter-bar">
+    <span class="filter-bar-label">Mostrando {{ filtered().length }} de {{ reservations().length }} solicitudes</span>
+    <button type="button" class="btn-cancel" (click)="clearAllFilters()">Limpiar filtros</button>
+  </div>
+  }
+
   <div class="table-card">
     <div class="table-wrap">
       <table>
@@ -75,7 +82,27 @@
             </th>
             }
             <th>Horario</th>
-            <th>Estado</th>
+            <th>
+              <div class="th-inner">
+                <span>Estado</span>
+                <button type="button" class="th-filter" [class.active]="colFilters().status" aria-label="Filtrar Estado"
+                  (click)="toggleColumn('status')"><i class="bi bi-funnel-fill" aria-hidden="true"></i></button>
+              </div>
+              @if (openFilter() === 'status') {
+              <div class="filter-backdrop" (click)="openFilter.set(null)"></div>
+              <div class="filter-popover popover-narrow popover-right">
+                <span class="filter-title">Filtrar Estado</span>
+                <div class="opt-list">
+                  @for (s of statusOptions(); track s) {
+                  <button type="button" class="opt" [class.selected]="colFilters().status === s"
+                    (click)="setColumn('status', colFilters().status === s ? '' : s); openFilter.set(null)">
+                    {{ statusLabels[s] }}
+                  </button>
+                  }
+                </div>
+              </div>
+              }
+            </th>
             <th class="col-actions">Acciones</th>
           </tr>
         </thead>
@@ -95,25 +122,29 @@
             <td>{{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }}</td>
             <td><span class="status-badge" [attr.data-status]="r.currentStatus">{{ statusLabels[r.currentStatus] }}</span></td>
             <td class="actions-cell">
-              <button type="button" class="icon-btn icon-btn--view" title="Ver detalle" (click)="openDetail(r.id)"><i class="bi bi-eye"></i></button>
+              <button type="button" class="act-btn act-btn--view" data-tooltip="Ver detalle" aria-label="Ver detalle"
+                (click)="openDetail(r.id)"><i class="bi bi-eye-fill" aria-hidden="true"></i></button>
               @if (r.currentStatus === 'Draft') {
-              <button type="button" class="icon-btn icon-btn--accept" title="Enviar solicitud" (click)="sendDraft(r.id)"
-                [disabled]="sendingId() === r.id"><i class="bi bi-send"></i></button>
+              <button type="button" class="act-btn act-btn--accept" data-tooltip="Enviar solicitud" aria-label="Enviar solicitud"
+                (click)="sendDraft(r.id)" [disabled]="sendingId() === r.id"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
               }
               @if (view() === 'mine') {
               @if (r.currentStatus === 'Draft') {
-              <button type="button" class="icon-btn icon-btn--view" title="Editar solicitud"
-                [routerLink]="['/reservations', r.id, 'edit']"><i class="bi bi-pencil"></i></button>
+              <button type="button" class="act-btn act-btn--view" data-tooltip="Editar" aria-label="Editar"
+                [routerLink]="['/reservations', r.id, 'edit']"><i class="bi bi-pencil-fill" aria-hidden="true"></i></button>
               }
               @if (r.currentStatus === 'Draft' && r.canDelete) {
-              <button type="button" class="icon-btn icon-btn--reject" title="Eliminar borrador" (click)="openDelete(r.id)"><i class="bi bi-trash"></i></button>
+              <button type="button" class="act-btn act-btn--reject" data-tooltip="Eliminar" aria-label="Eliminar"
+                (click)="openDelete(r.id)"><i class="bi bi-trash-fill" aria-hidden="true"></i></button>
               }
               @if ((r.currentStatus === 'Draft' && !r.canDelete) || ['PendingCoordinator', 'PendingVicerrector', 'PendingAssets'].includes(r.currentStatus)) {
-              <button type="button" class="icon-btn icon-btn--reject" title="Cancelar solicitud" (click)="openCancel(r.id)"><i class="bi bi-x-lg"></i></button>
+              <button type="button" class="act-btn act-btn--reject" data-tooltip="Cancelar" aria-label="Cancelar"
+                (click)="openCancel(r.id)"><i class="bi bi-x-circle-fill" aria-hidden="true"></i></button>
               }
               }
               @if (r.currentStatus === 'Approved') {
-              <button type="button" class="icon-btn icon-btn--view" title="Ver voucher" (click)="openVoucher(r.id)"><i class="bi bi-receipt"></i></button>
+              <button type="button" class="act-btn act-btn--voucher" data-tooltip="Ver voucher" aria-label="Ver voucher"
+                (click)="openVoucher(r.id)"><i class="bi bi-file-earmark-text-fill" aria-hidden="true"></i></button>
               }
             </td>
           </tr>
@@ -131,16 +162,7 @@
         </tbody>
       </table>
     </div>
-    @if (totalPages() > 1) {
-    <div class="pager">
-      <span class="pager-info">{{ filtered().length }} solicitudes</span>
-      <div class="pager-controls">
-        @for (p of pages(); track p) {
-        <button type="button" class="pager-btn" [class.active]="p === currentPage()" (click)="goToPage(p)">{{ p }}</button>
-        }
-      </div>
-    </div>
-    }
+    <app-table-pager [page]="currentPage()" [total]="filtered().length" [size]="pageSize" (pageChange)="goToPage($event)" />
   </div>
   }
 </div>

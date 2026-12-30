@@ -10,12 +10,13 @@ import { Faculty } from '../../../faculties/models/faculty.interface';
 import { FacultyService } from '../../../faculties/services/faculty.service';
 import { UserListItem } from '../../models/user-summary.model';
 import { UserService } from '../../user.service';
+import { TablePager } from '../../../../shared/components/table-pager/table-pager';
 
 type ColKey = 'name' | 'email' | 'phone' | 'role' | 'career' | 'status';
 @Component({
     selector: 'app-user-list',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule],
+    imports: [CommonModule, ReactiveFormsModule, TablePager],
     templateUrl: './user-list.html',
     styleUrl: './user-list.scss',
 })
@@ -161,7 +162,7 @@ export class UserListComponent {
 
     // ---------- filtros por columna + paginación (solo en pantalla) ----------
 
-    readonly pageSize = 15;
+    readonly pageSize = 8;
     readonly page = signal(1);
     readonly openFilter = signal<ColKey | null>(null);
 

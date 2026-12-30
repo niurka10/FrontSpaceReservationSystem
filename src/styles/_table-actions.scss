@@ -1,0 +1,107 @@
+// Botones de acción de las tablas y etiquetas de estado de las pantallas de revisión.
+// Se carga una sola vez desde styles.scss.
+//
+// <button class="act-btn act-btn--view" data-tooltip="Ver detalle" aria-label="Ver detalle">
+// <span class="state-tag" [attr.data-status]="r.currentStatus">
+
+.act-btn {
+  --act: #0b5a8f;
+  --act-bg: #e6f1f8;
+  --act-line: #c5dcec;
+
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: 6px;
+  padding: 0;
+  border: 1px solid var(--act-line);
+  border-radius: 8px;
+  background: var(--act-bg);
+  color: var(--act);
+  font-size: 15px;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s;
+
+  &::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #101d38;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 10;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--act);
+    background: var(--act);
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(16, 29, 56, 0.2);
+
+    &::after { opacity: 1; visibility: visible; }
+  }
+
+  &:focus-visible { outline: 3px solid rgba(16, 29, 56, 0.35); outline-offset: 2px; }
+
+  &:disabled {
+    border-color: var(--act-line);
+    background: var(--act-bg);
+    color: var(--act);
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+.row-actions .act-btn,
+.actions .act-btn { margin-left: 0; }
+
+// El último botón abre su nombre hacia la izquierda para no salirse de la tabla.
+.act-btn:last-child::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.act-btn--accept { --act: #158a4c; --act-bg: #e6f7ee; --act-line: #b9e6cd; }
+.act-btn--reject { --act: #c22b2b; --act-bg: #fdeaea; --act-line: #f4c2c2; }
+.act-btn--warn { --act: #96600a; --act-bg: #fff3dd; --act-line: #f0d9a8; }
+.act-btn--voucher { --act: #6b2fb8; --act-bg: #f0e7fc; --act-line: #d9c6f5; }
+
+.state-tag {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 11px;
+  border-radius: 100px;
+  background: #ffe3a8;
+  color: #7a4b00;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+
+  &[data-status='Draft'],
+  &[data-status='PendingVicerrector'] { background: #cfdcff; color: #1f3fae; }
+  &[data-status='PendingAssets'] { background: #e3d3ff; color: #5b2ba8; }
+  &[data-status='Approved'] { background: #c4eed5; color: #0f6b3a; }
+  &[data-status='Rejected'] { background: #ffd0d0; color: #9d1c1c; }
+  &[data-status='Cancelled'] { background: #dde1ea; color: #434b5e; }
+}

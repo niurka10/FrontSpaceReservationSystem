@@ -1,3 +1,8 @@
-.search-input { width: 100%; max-width: 420px; box-sizing: border-box; margin-bottom: 12px; padding: 9px 12px; border: 1px solid #cfe0ec; border-radius: 10px; font: inherit; font-size: 13.5px; }
-.modal-card select { width: 100%; padding: 9px 11px; border: 1px solid #cfe0ec; border-radius: 8px; font: inherit; margin-bottom: 12px; }
-.detail-subtitle { margin: 0 0 14px; color: #5f7385; font-size: 13px; }
+// La base es pending-coordinator.scss; aquí solo lo que cambia.
+@media (min-width: 1101px) {
+  .summary { grid-template-columns: repeat(4, 1fr); }
+}
+
+// Ventana de asignar: lista de espacios libres.
+.modal-card select { width: 100%; padding: 9px 11px; border: 1px solid #d7dceb; border-radius: 8px; font: inherit; font-size: 13px; }
+.detail-subtitle { margin: 0; }

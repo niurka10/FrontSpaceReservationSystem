@@ -8,12 +8,13 @@ import { apiErrorMessage } from '../../utils/api-error';
 import { ReservationDetailModalComponent } from '../reservation-detail-modal/reservation-detail-modal.component';
 
 import { AuthService } from '../../../../core/auth/auth.service';
+import { TablePager } from '../../../../shared/components/table-pager/table-pager';
 
 type StatusFilter = 'all' | 'pending' | 'approved' | 'draft' | 'closed';
 type View = 'mine' | 'others';
-type ColKey = 'turn' | 'requester' | 'space' | 'date' | 'reason';
+type ColKey = 'turn' | 'requester' | 'space' | 'date' | 'reason' | 'status';
 const FILTER_KEYS: StatusFilter[] = ['pending', 'approved', 'draft', 'closed'];
-const NO_FILTERS: Record<ColKey, string> = { turn: '', requester: '', space: '', date: '', reason: '' };
+const NO_FILTERS: Record<ColKey, string> = { turn: '', requester: '', space: '', date: '', reason: '', status: '' };
 
 function matchesFilter(r: Reservation, f: StatusFilter): boolean {
   switch (f) {
@@ -32,7 +33,7 @@ function normalize(value: string): string {
 @Component({
   selector: 'app-reservation-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, VoucherModalComponent, ReservationDetailModalComponent],
+  imports: [CommonModule, RouterLink, VoucherModalComponent, ReservationDetailModalComponent, TablePager],
   templateUrl: './reservation-list.html',
 })
 export class ReservationListComponent implements OnInit {
@@ -75,6 +76,12 @@ export class ReservationListComponent implements OnInit {
     { key: 'reason', label: 'Motivo', type: 'text' },
   ]);
 
+  // Solo los estados que existen en la lista actual.
+  readonly statusOptions = computed(() => [...new Set(this.reservations().map((r) => r.currentStatus))]);
+
+  readonly hasFilters = computed(() =>
+    this.filter() !== 'all' || Object.values(this.colFilters()).some((v) => v !== ''));
+
   count(f: StatusFilter): number {
     return this.reservations().filter((r) => matchesFilter(r, f)).length;
   }
@@ -85,10 +92,11 @@ export class ReservationListComponent implements OnInit {
     return this.reservations().filter((r) =>
       matchesFilter(r, this.filter()) &&
       has(r.turn, f.turn) && has(r.requesterName, f.requester) && has(r.spaceName, f.space) &&
-      has(r.reason, f.reason) && (!f.date || r.date.slice(0, 10) === f.date));
+      has(r.reason, f.reason) && (!f.date || r.date.slice(0, 10) === f.date) &&
+      (!f.status || r.currentStatus === f.status));
   });
 
-  readonly pageSize = 10;
+  readonly pageSize = 8;
   private readonly requestedPage = signal(1);
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.pageSize)));
   // Si la última página se vacía, Math.min la recorta sin necesidad de un effect.

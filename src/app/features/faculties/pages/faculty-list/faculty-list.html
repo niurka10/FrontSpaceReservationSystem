@@ -1,4 +1,4 @@
-<div class="faculty-page">
+<div class="faculty-page table-layout">
 
   <!-- Encabezado -->
   <div class="page-header">
@@ -144,9 +144,9 @@
             </thead>
 
             <tbody>
-              @for (faculty of filteredFaculties(); track faculty.id; let i = $index) {
+              @for (faculty of pager.items(); track faculty.id; let i = $index) {
                 <tr>
-                  <td class="col-index">{{ i + 1 }}</td>
+                  <td class="col-index">{{ pager.firstIndex() + i + 1 }}</td>
 
                   <td>
                     <div class="faculty-name">
@@ -167,13 +167,11 @@
 
                   <td class="actions-column">
                     <div class="row-actions">
-                      <a [routerLink]="['/faculties', faculty.id, 'edit']" class="btn-edit">
-                        Editar
+                      <a [routerLink]="['/faculties', faculty.id, 'edit']" class="act-btn" data-tooltip="Editar" aria-label="Editar">
+                        <i class="bi bi-pencil-fill" aria-hidden="true"></i>
                       </a>
-                      <button type="button" class="btn-delete" disabled
-                        title="Próximamente: la eliminación aún no está disponible">
-                        Eliminar
-                      </button>
+                      <button type="button" class="act-btn act-btn--reject" disabled data-tooltip="Eliminar (próximamente)"
+                        aria-label="Eliminar (próximamente)"><i class="bi bi-trash-fill" aria-hidden="true"></i></button>
                     </div>
                   </td>
                 </tr>
@@ -181,6 +179,7 @@
             </tbody>
           </table>
         </div>
+        <app-table-pager [page]="pager.page()" [total]="pager.total()" (pageChange)="pager.go($event)" />
       }
     </div>
   }

@@ -1,4 +1,4 @@
-<div class="resources-page">
+<div class="resources-page table-layout">
 
   <!-- Encabezado -->
   <div class="page-header">
@@ -172,7 +172,7 @@
             </thead>
 
             <tbody>
-              @for (resource of filteredResources(); track resource.id) {
+              @for (resource of pager.items(); track resource.id) {
                 <tr>
                   <td>
                     <div class="name-cell">
@@ -219,23 +219,19 @@
                   @if (canManageResources()) {
                     <td class="col-actions">
                       <div class="row-actions">
-                        <button type="button" class="btn-edit" (click)="edit(resource.id)">
-                          Editar
-                        </button>
+                        <button type="button" class="act-btn act-btn--view" data-tooltip="Editar" aria-label="Editar"
+                          (click)="edit(resource.id)"><i class="bi bi-pencil-fill" aria-hidden="true"></i></button>
 
                         @if (resource.status) {
-                          <button type="button" class="btn-deactivate" (click)="deactivate(resource.id)">
-                            Desactivar
-                          </button>
+                          <button type="button" class="act-btn act-btn--warn" data-tooltip="Desactivar" aria-label="Desactivar"
+                            (click)="deactivate(resource.id)"><i class="bi bi-pause-circle-fill" aria-hidden="true"></i></button>
                         } @else {
-                          <button type="button" class="btn-activate" (click)="activate(resource.id)">
-                            Activar
-                          </button>
+                          <button type="button" class="act-btn act-btn--accept" data-tooltip="Activar" aria-label="Activar"
+                            (click)="activate(resource.id)"><i class="bi bi-play-circle-fill" aria-hidden="true"></i></button>
                         }
 
-                        <button type="button" class="btn-delete" (click)="askDelete(resource)">
-                          Eliminar
-                        </button>
+                        <button type="button" class="act-btn act-btn--reject" data-tooltip="Eliminar" aria-label="Eliminar"
+                          (click)="askDelete(resource)"><i class="bi bi-trash-fill" aria-hidden="true"></i></button>
                       </div>
                     </td>
                   }
@@ -244,6 +240,7 @@
             </tbody>
           </table>
         </div>
+        <app-table-pager [page]="pager.page()" [total]="pager.total()" (pageChange)="pager.go($event)" />
       </div>
     }
   }

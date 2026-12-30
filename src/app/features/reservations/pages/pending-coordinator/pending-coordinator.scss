@@ -1,3 +1,5 @@
+@use '../../../../../styles/role-rows' as rr;
+
 .page-header {
   margin-bottom: 12px;
 }
@@ -721,3 +723,5 @@ tbody tr:hover td { background: #f1f7fb; }
   }
 }
 
+@include rr.role-rows;
+@include rr.legend-card;

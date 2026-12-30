@@ -1,13 +1,17 @@
 import { CommonModule } from "@angular/common";
-import { Component, computed, OnInit, signal } from "@angular/core";
+import { Component, computed, HostListener, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Reservation, RESERVATION_HISTORY_ACTION_LABELS, RESERVATION_STATUS_LABELS, RESERVATION_STEP_BY_STATUS, ReservationDetail, ReservationStatus, SpaceOption } from "../../models/reservation.interface";
 import { OptionsService } from "../../services/options.service";
 import { ReservationService } from "../../services/reservation.service";
 import { apiErrorMessage } from "../../utils/api-error";
 import { ReservationDetailModalComponent } from "../reservation-detail-modal/reservation-detail-modal.component";
+import { createPager, TablePager } from '../../../../shared/components/table-pager/table-pager';
 
 type TabId = 'Pendientes' | 'Asignadas' | 'Canceladas' | 'Todas';
+
+type ColKey = 'turn' | 'requester' | 'career' | 'space' | 'date' | 'status';
+const NO_FILTERS: Record<ColKey, string> = { turn: '', requester: '', career: '', space: '', date: '', status: '' };
 
 interface Tab {
     id: TabId;
@@ -33,9 +37,10 @@ interface ActionState {
 @Component({
     selector: 'app-pending-assets',
     standalone: true,
-    imports: [CommonModule, FormsModule, ReservationDetailModalComponent],
+    imports: [CommonModule, FormsModule, ReservationDetailModalComponent, TablePager],
     templateUrl: './pending-assets.html',
-    styleUrls: ['./pending-assets.scss'],
+    // La interfaz es la de Coordinador; el archivo propio solo lleva las diferencias.
+    styleUrls: ['../pending-coordinator/pending-coordinator.scss', './pending-assets.scss'],
 })
 
 export class PendingAssetsComponent implements OnInit {
@@ -59,17 +64,76 @@ export class PendingAssetsComponent implements OnInit {
     readonly isLoadingDetail = signal(false);
     readonly detailError = signal<string | null>(null);
 
-    readonly search = signal('');
+    private readonly roleLabels: Record<string, string> = {
+        Student: 'Estudiante', Teacher: 'Docente', Coordinator: 'Coordinador',
+    };
 
+    // Filas de la pestaña con los embudos aplicados.
     readonly filteredReservations = computed(() => {
-        const tab = this.tabs.find((t) => t.id === this.activeTab())!;
-        const q = this.search().trim().toLowerCase();
-        return this.reservations().filter((r) => tab.matches(r.currentStatus)
-            && (!q || [r.turn, r.requesterName, r.careerName, r.spaceName].some((v) => v?.toLowerCase().includes(q))));
+        const f = this.colFilters();
+        const has = (value: string | null | undefined, text: string) =>
+            !text || (value ?? '').toLowerCase().includes(text.trim().toLowerCase());
+        return this.tabRows().filter((r) => has(r.turn, f.turn)
+            && has(`${r.requesterName ?? ''} ${this.requesterLabel(r)}`, f.requester)
+            && (!f.career || r.careerName === f.career)
+            && (f.space === '__none__' ? !r.spaceName : !f.space || r.spaceName === f.space)
+            && (!f.date || r.date.slice(0, 10) === f.date)
+            && (!f.status || r.currentStatus === f.status));
     });
 
-    count(tab: Tab): number {
-        return this.reservations().filter((r) => tab.matches(r.currentStatus)).length;
+  readonly pager = createPager(this.filteredReservations);
+
+    // ---------- Filtros de embudo (uno por columna) ----------
+    readonly colFilters = signal<Record<ColKey, string>>({ ...NO_FILTERS });
+    readonly openFilter = signal<ColKey | null>(null);
+
+    readonly tabRows = computed(() => {
+        const tab = this.tabs.find((t) => t.id === this.activeTab())!;
+        return this.reservations().filter((r) => tab.matches(r.currentStatus));
+    });
+
+    // Las listas solo ofrecen lo que existe en la pestaña actual.
+    readonly options = computed(() => {
+        const unique = (values: (string | null | undefined)[]) =>
+            [...new Set(values.filter((v): v is string => !!v))].sort();
+        const rows = this.tabRows();
+        return {
+            career: unique(rows.map((r) => r.careerName)),
+            space: unique(rows.map((r) => r.spaceName)),
+            status: [...new Set(rows.map((r) => r.currentStatus))],
+        };
+    });
+
+    readonly statusOptions = computed(() =>
+        this.options().status.map((s) => ({ value: s as string, label: this.statusLabels[s] })));
+
+    readonly hasFilters = computed(() => Object.values(this.colFilters()).some((v) => v !== ''));
+
+    toggleColumn(key: ColKey): void {
+        this.openFilter.update((current) => (current === key ? null : key));
+    }
+
+    setColumn(key: ColKey, value: string): void {
+        this.colFilters.update((f) => ({ ...f, [key]: value }));
+    }
+
+    pick(key: ColKey, value: string): void {
+        this.setColumn(key, this.colFilters()[key] === value ? '' : value);
+        this.openFilter.set(null);
+    }
+
+    clearAllFilters(): void {
+        this.colFilters.set({ ...NO_FILTERS });
+        this.openFilter.set(null);
+    }
+
+    readonly tabCounts = computed(() => Object.fromEntries(
+        this.tabs.map((t) => [t.id, this.reservations().filter((r) => t.matches(r.currentStatus)).length]),
+    ) as Record<TabId, number>);
+
+    @HostListener('document:click')
+    closeMenus(): void {
+        this.openFilter.set(null);
     }
 
     constructor(
@@ -101,12 +165,12 @@ export class PendingAssetsComponent implements OnInit {
     selectTab(tab: TabId): void {
         this.detailError.set(null);
         this.activeTab.set(tab);
+        this.clearAllFilters();
     }
 
     requesterLabel(r: Reservation): string {
-        if (r.requesterRole === 'Teacher') return 'Docente';
-        if (r.requesterRole === 'Student') return 'Estudiante';
-        return '';
+        const role = this.roleLabels[r.requesterRole ?? ''] ?? r.requesterRole;
+        return [r.requesterIdentification || 'Sin cédula', role].filter(Boolean).join(' · ');
     }
     // ---------- modal de asignar / rechazar ----------
 

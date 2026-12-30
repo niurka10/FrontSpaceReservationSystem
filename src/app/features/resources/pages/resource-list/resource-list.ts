@@ -4,11 +4,12 @@ import { CommonModule } from '@angular/common';
 import { ResourceService } from '../../services/resource.service';
 import { Resource } from '../../models/resource.interface';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { createPager, TablePager } from '../../../../shared/components/table-pager/table-pager';
 
 @Component({
   selector: 'app-resource-list',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TablePager],
   templateUrl: './resource-list.html',
   styleUrl: './resource-list.scss'
 })
@@ -43,6 +44,8 @@ export class ResourceList implements OnInit {
       return matchesTab && matchesSearch;
     });
   });
+
+  readonly pager = createPager(this.filteredResources);
 
   canManageResources(): boolean {
     return this.authService.hasRole('Admin');

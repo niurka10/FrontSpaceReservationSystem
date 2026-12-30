@@ -6,6 +6,7 @@ import { ReservationService } from "../../services/reservation.service";
 import { apiErrorMessage } from "../../utils/api-error";
 import { mergeReservation } from "../../utils/merge-reservation";
 import { ReservationDetailModalComponent } from "../reservation-detail-modal/reservation-detail-modal.component";
+import { TablePager } from '../../../../shared/components/table-pager/table-pager';
 
 interface ActionState {
     reservationId: string;
@@ -17,7 +18,7 @@ interface ActionState {
 @Component({
     selector: 'app-pending-coordinator',
     standalone: true,
-    imports: [CommonModule, FormsModule, ReservationDetailModalComponent],
+    imports: [CommonModule, FormsModule, ReservationDetailModalComponent, TablePager],
     templateUrl: './pending-coordinator.html',
     styleUrls: ['./pending-coordinator.scss']
 })
@@ -168,9 +169,9 @@ export class PendingCoordinatorComponent implements OnInit {
     }
 
     requesterLabel(r: Reservation): string {
-        if (r.requesterRole === 'Teacher') return 'Docente';
-        if (r.requesterRole === 'Student') return 'Estudiante';
-        return '';
+        const roles: Record<string, string> = { Student: 'Estudiante', Teacher: 'Docente', Coordinator: 'Coordinador' };
+        const role = roles[r.requesterRole ?? ''] ?? r.requesterRole;
+        return [r.requesterIdentification || 'Sin cédula', role].filter(Boolean).join(' · ');
     }
 
     openAction(reservationId: string, kind: 'elevate' | 'reject'): void {

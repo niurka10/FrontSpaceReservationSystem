@@ -1,64 +1,208 @@
-<div class="ui">
-<div class="page">
+<div class="page table-layout legend-page">
   <div class="page-header">
-    <h1>Asignaciones</h1>
-    <p>Solicitudes autorizadas que esperan asignación de espacio</p>
+    <div>
+      <h1 class="h3 mb-1">Asignaciones</h1>
+      <p class="text-muted">Solicitudes autorizadas que esperan asignación de espacio.</p>
+    </div>
   </div>
 
-  <div class="info-banner">
-    <span class="info-icon">i</span>
-    Confirma el espacio solicitado o cámbialo por otro libre. En "Canceladas" queda constancia de las que canceló el solicitante.
+  <div class="summary">
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Pendientes'"
+      (click)="selectTab('Pendientes')" (keydown.enter)="selectTab('Pendientes')">
+      <span class="summary-icon summary-icon--pending"><i class="bi bi-hourglass-split"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Pendientes'] }}</span>
+        <span class="summary-label">Pendientes</span>
+      </div>
+    </div>
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Asignadas'"
+      (click)="selectTab('Asignadas')" (keydown.enter)="selectTab('Asignadas')">
+      <span class="summary-icon summary-icon--approved"><i class="bi bi-check-circle-fill"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Asignadas'] }}</span>
+        <span class="summary-label">Asignadas</span>
+      </div>
+    </div>
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Canceladas'"
+      (click)="selectTab('Canceladas')" (keydown.enter)="selectTab('Canceladas')">
+      <span class="summary-icon summary-icon--closed"><i class="bi bi-slash-circle-fill"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Canceladas'] }}</span>
+        <span class="summary-label">Canceladas</span>
+      </div>
+    </div>
+    <div class="summary-card" role="button" tabindex="0" [class.active]="activeTab() === 'Todas'"
+      (click)="selectTab('Todas')" (keydown.enter)="selectTab('Todas')">
+      <span class="summary-icon summary-icon--draft"><i class="bi bi-list-ul"></i></span>
+      <div>
+        <span class="summary-number">{{ tabCounts()['Todas'] }}</span>
+        <span class="summary-label">Todas</span>
+      </div>
+    </div>
   </div>
 
   @if (detailError(); as msg) {
   <div class="alert-error" role="alert">{{ msg }}</div>
   }
 
-  <div class="res-tabs auto">
-    @for (tab of tabs; track tab.id) {
-    <button type="button" class="res-tab" [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
-      <span class="res-tab-icon" [class]="tab.tone"><i class="bi" [class]="tab.icon" aria-hidden="true"></i></span>
-      <span class="res-tab-info">
-        <span class="res-tab-title">{{ tab.label }}</span>
-        <span class="res-tab-desc">{{ tab.desc }}</span>
-      </span>
-      <span class="res-tab-count">{{ count(tab) }}</span>
-    </button>
-    }
-  </div>
-
   @if (isLoading()) {
-  <div class="state-card" role="status"><div class="loader"></div><p>Cargando solicitudes...</p></div>
+  <p class="text-muted">Cargando...</p>
   } @else if (errorMessage()) {
-  <div class="alert-error">{{ errorMessage() }}</div>
+  <div class="alert-error" role="alert">{{ errorMessage() }}</div>
   } @else {
-  <input class="search-input" type="search" placeholder="Buscar turno, solicitante, carrera o espacio..."
-    [value]="search()" (input)="search.set($any($event.target).value)" />
 
-  <div class="table-card table-scroll">
-    @if (filteredReservations().length === 0) {
-    <div class="empty-state">
-      <h3>No hay solicitudes en esta categoría</h3>
-      <p>Cuando lleguen solicitudes aparecerán aquí.</p>
-    </div>
-    } @else {
+  @if (hasFilters()) {
+  <div class="filter-info">
+    <span class="filter-count">
+      <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+      Mostrando <strong>{{ filteredReservations().length }}</strong> de {{ tabRows().length }} solicitudes
+    </span>
+    <button type="button" class="filter-clear" (click)="clearAllFilters()">
+      <i class="bi bi-x-circle" aria-hidden="true"></i> Limpiar filtros
+    </button>
+  </div>
+  }
+
+  <div class="with-legend">
+  <aside class="legend-card">
+    <div class="legend-head"><h2>Rol del solicitante</h2></div>
+    <ul class="role-legend" aria-label="Colores por rol">
+      <li data-role="Student">Estudiante</li>
+      <li data-role="Teacher">Docente</li>
+      <li data-role="Coordinator">Coordinador</li>
+    </ul>
+  </aside>
+  <div class="with-legend-main">
+  <div class="table-wrap">
     <table>
       <thead>
         <tr>
-          <th>Turno</th>
-          <th>Solicitante</th>
-          <th>Carrera</th>
-          <th>Espacio</th>
-          <th>Fecha</th>
-          <th>Horario</th>
-          <th>Estado</th>
-          <th class="col-actions">Acciones</th>
+          <th class="col-num">
+            <span class="th-filter">Turno
+              <button type="button" class="f-icon" [class.is-on]="colFilters().turn" aria-label="Filtrar turno"
+                (click)="$event.stopPropagation(); toggleColumn('turn')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'turn') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar turno</p>
+                <label class="f-input">
+                  <i class="bi bi-search" aria-hidden="true"></i>
+                  <input id="col-filter-input" type="search" autocomplete="off" placeholder="Ej. C11" [value]="colFilters().turn"
+                    (input)="setColumn('turn', $any($event.target).value)" />
+                </label>
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Solicitante
+              <button type="button" class="f-icon" [class.is-on]="colFilters().requester" aria-label="Filtrar solicitante"
+                (click)="$event.stopPropagation(); toggleColumn('requester')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'requester') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar solicitante</p>
+                <label class="f-input">
+                  <i class="bi bi-search" aria-hidden="true"></i>
+                  <input id="col-filter-input" type="search" autocomplete="off" placeholder="Nombre, cédula o rol..." [value]="colFilters().requester"
+                    (input)="setColumn('requester', $any($event.target).value)" />
+                </label>
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Carrera
+              <button type="button" class="f-icon" [class.is-on]="colFilters().career" aria-label="Filtrar carrera"
+                (click)="$event.stopPropagation(); toggleColumn('career')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'career') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar carrera</p>
+                <div class="f-opts">
+                  @for (o of options().career; track o) {
+                  <button type="button" class="f-opt" [class.is-active]="colFilters().career === o"
+                    (click)="pick('career', o)">{{ o }}</button>
+                  }
+                </div>
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Espacio
+              <button type="button" class="f-icon" [class.is-on]="colFilters().space" aria-label="Filtrar espacio"
+                (click)="$event.stopPropagation(); toggleColumn('space')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'space') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar espacio</p>
+                <div class="f-opts">
+                  <button type="button" class="f-opt" [class.is-active]="colFilters().space === '__none__'"
+                    (click)="pick('space', '__none__')">Sin espacio</button>
+                  @for (o of options().space; track o) {
+                  <button type="button" class="f-opt" [class.is-active]="colFilters().space === o"
+                    (click)="pick('space', o)">{{ o }}</button>
+                  }
+                </div>
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            <span class="th-filter">Fecha
+              <button type="button" class="f-icon" [class.is-on]="colFilters().date" aria-label="Filtrar fecha"
+                (click)="$event.stopPropagation(); toggleColumn('date')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'date') {
+              <div class="f-pop" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar fecha</p>
+                <label class="f-input">
+                  <i class="bi bi-calendar3" aria-hidden="true"></i>
+                  <input type="date" [value]="colFilters().date" (change)="setColumn('date', $any($event.target).value)" />
+                </label>
+                @if (colFilters().date) {
+                <button type="button" class="f-link" (click)="setColumn('date', '')">Quitar fecha</button>
+                }
+              </div>
+              }
+            </span>
+          </th>
+          <th>
+            Horario
+          </th>
+          <th>
+            <span class="th-filter">Estado
+              <button type="button" class="f-icon" [class.is-on]="colFilters().status" aria-label="Filtrar estado"
+                (click)="$event.stopPropagation(); toggleColumn('status')">
+                <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+              </button>
+              @if (openFilter() === 'status') {
+              <div class="f-pop f-pop--right" (click)="$event.stopPropagation()">
+                <p class="f-pop-title">Filtrar estado</p>
+                <div class="f-opts">
+                  @for (o of statusOptions(); track o.value) {
+                  <button type="button" class="f-opt" [class.is-active]="colFilters().status === o.value"
+                    (click)="pick('status', o.value)">{{ o.label }}</button>
+                  }
+                </div>
+              </div>
+              }
+            </span>
+          </th>
+          <th class="col-actions-h">Acciones</th>
         </tr>
       </thead>
+
       <tbody>
-        @for (r of filteredReservations(); track r.id) {
-        <tr>
-          <td><span class="turn-code">{{ r.turn }}</span></td>
+        @for (r of pager.items(); track r.id) {
+        <tr [attr.data-role]="r.requesterRole">
+          <td class="col-num"><span class="num-badge">{{ r.turn }}</span></td>
           <td>
             <div class="requester-name">{{ r.requesterName ?? r.userId }}</div>
             @if (requesterLabel(r)) {
@@ -67,21 +211,34 @@
           </td>
           <td>{{ r.careerName ?? '—' }}</td>
           <td>{{ r.spaceName ?? '—' }}</td>
-          <td>{{ r.date.slice(0, 10) | date: 'dd/MM/yyyy':'UTC' }}</td>
-          <td>{{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }}</td>
-          <td><span class="status-badge" [attr.data-status]="r.currentStatus">{{ statusLabels[r.currentStatus] }}</span></td>
+          <td class="nowrap">{{ r.date.slice(0, 10) | date: 'dd/MM/yyyy':'UTC' }}</td>
+          <td class="nowrap">{{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }}</td>
+          <td>
+            <span class="state-tag" [attr.data-status]="r.currentStatus">{{ statusLabels[r.currentStatus] }}</span>
+          </td>
           <td class="actions-cell">
-            <button type="button" class="icon-btn icon-btn--view" title="Ver detalle" (click)="openDetail(r.id)"><i class="bi bi-eye"></i></button>
+            <button type="button" class="act-btn act-btn--view" data-tooltip="Ver detalle" aria-label="Ver detalle"
+              (click)="openDetail(r.id)"><i class="bi bi-eye-fill" aria-hidden="true"></i></button>
+
             @if (r.currentStatus === 'PendingAssets') {
-            <button type="button" class="icon-btn icon-btn--accept" title="Asignar espacio" (click)="openAction(r, 'assign')"><i class="bi bi-check-lg"></i></button>
-            <button type="button" class="icon-btn icon-btn--reject" title="Rechazar" (click)="openAction(r, 'reject')"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="act-btn act-btn--accept" data-tooltip="Asignar espacio" aria-label="Asignar espacio"
+              (click)="openAction(r, 'assign')"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></button>
+            <button type="button" class="act-btn act-btn--reject" data-tooltip="Rechazar" aria-label="Rechazar"
+              (click)="openAction(r, 'reject')"><i class="bi bi-x-circle-fill" aria-hidden="true"></i></button>
             }
           </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="8" class="empty-cell">No hay solicitudes con estos filtros.</td>
         </tr>
         }
       </tbody>
     </table>
-    }
+  </div>
+
+  <app-table-pager [always]="true" [page]="pager.page()" [total]="pager.total()" (pageChange)="pager.go($event)" />
+  </div>
   </div>
   }
 </div>
@@ -128,7 +285,7 @@
       <button class="btn-cancel" (click)="closeAction()" [disabled]="current.isSaving">
         Cancelar
       </button>
-      <button [class]="current.kind === 'assign' ? 'btn-approve' : 'btn-reject'" (click)="confirmAction()"
+      <button [class]="current.kind === 'assign' ? 'btn-elevate' : 'btn-reject'" (click)="confirmAction()"
         [disabled]="!canConfirm(current)">
         {{ current.isSaving ? 'Guardando...' : 'Confirmar' }}
       </button>
@@ -140,4 +297,3 @@
 @if (selectedDetail(); as detail) {
   <app-reservation-detail-modal [detail]="detail" (closed)="closeDetail()" />
   }
-</div>

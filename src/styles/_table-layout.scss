@@ -1,0 +1,61 @@
+// Pantallas con tabla: usan todo el ancho y en computadora no tienen desplazamiento
+// horizontal ni recortan los filtros de embudo. Uso: class="table-layout" en la raíz.
+// Lleva !important porque tiene que ganar a los estilos de cada pantalla.
+.table-layout,
+.table-layout .page {
+  max-width: none !important;
+}
+
+@media (min-width: 901px) {
+  .table-layout :is(.table-card, .table-wrap, .table-wrapper, .table-responsive) {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  .table-layout table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+  }
+
+  .table-layout table :is(th, td) {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    overflow-wrap: break-word;
+  }
+
+  .table-layout table td {
+    max-width: none;
+    white-space: normal;
+  }
+
+  // Correos y textos sin espacios pueden partirse.
+  .table-layout table td.wrap-any,
+  .table-layout table td:has(> .user-cell) { overflow-wrap: anywhere; }
+
+  .table-layout table :is(.actions-cell, .col-actions, .actions-column) {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  // Sin recorte, las esquinas de la cabecera se redondean aquí.
+  .table-layout table thead tr:first-child > th:first-child { border-top-left-radius: 11px; }
+  .table-layout table thead tr:first-child > th:last-child { border-top-right-radius: 11px; }
+}
+
+// Pantallas de revisión (tabla + leyenda): casi todo el ancho de la página.
+.shell-content:has(.legend-page) {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.legend-page .page,
+.page.legend-page {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.legend-page table :is(td.nowrap, .requester-role, .state-tag, .turn-code, .icon-btn) { white-space: nowrap; }
+
+// El ancho no cambia cuando, al filtrar, desaparece la barra de desplazamiento vertical.
+html:has(.legend-page) { scrollbar-gutter: stable; }
